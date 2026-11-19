@@ -14,6 +14,8 @@ import dr.inference.model.Parameter;
 import dr.inference.model.Statistic;
 import dr.math.distributions.DirichletDistribution;
 import tiling.BeastXModel;
+import org.phylospec.tiling.mcmc.FileLoggerSpec;
+import org.phylospec.tiling.mcmc.ScreenLoggerSpec;
 import tiling.BeastXState;
 import tiling.model.BeastXPhyloCTMCLikelihoodSpec;
 import tiling.model.ExponentialMarkovChainLikelihood;
@@ -445,12 +447,12 @@ public class XmlPlanBuilder {
         Set<String> emittedStatisticIds =
                 new HashSet<>();
 
-        for (BeastXState.ScreenLoggerSpec spec : state.screenLoggerSpecs) {
-            addLoggedStatistics(plan, state, spec.parameterNames(), emittedStatisticIds);
+        for (ScreenLoggerSpec<String> spec : state.screenLoggerSpecs) {
+            addLoggedStatistics(plan, state, spec.parameters(), emittedStatisticIds);
         }
 
-        for (BeastXState.FileLoggerSpec spec : state.fileLoggerSpecs) {
-            addLoggedStatistics(plan, state, spec.parameterNames(), emittedStatisticIds);
+        for (FileLoggerSpec<String> spec : state.fileLoggerSpecs) {
+            addLoggedStatistics(plan, state, spec.parameters(), emittedStatisticIds);
         }
     }
 

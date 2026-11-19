@@ -10,6 +10,11 @@ import dr.inference.model.Likelihood;
 import dr.inference.model.Parameter;
 import dr.inference.model.Statistic;
 import org.phylospec.tiling.TypeToken;
+import org.phylospec.tiling.mcmc.FileLoggerSpec;
+import org.phylospec.tiling.mcmc.LoggerSpec;
+import org.phylospec.tiling.mcmc.McmcSamplerSpec;
+import org.phylospec.tiling.mcmc.ScreenLoggerSpec;
+import org.phylospec.tiling.mcmc.TreeLoggerSpec;
 import tiling.model.AgeCalibration;
 import tiling.model.StartingTreeSpec;
 import tiling.params.BeastXParam;
@@ -84,19 +89,19 @@ public class BeastXState {
     public final Map<TreeModel, List<Parameter>> treeStrictClockRateParameters;
     public final Map<TreeModel, RelaxedClockSpec> treeRelaxedClockModels;
 
-    // Logger configuration collected from MCMC logger tiles.
+    // Logger configuration collected from MCMC logger tiles. Logged parameters and trees are
+    // referred to by their PhyloSpec names.
     public final List<Logger> mcmcLoggers;
-    public final List<ScreenLoggerSpec> screenLoggerSpecs;
-    public final List<FileLoggerSpec> fileLoggerSpecs;
-    public final List<TreeLoggerSpec> treeLoggerSpecs;
+    public final List<ScreenLoggerSpec<String>> screenLoggerSpecs;
+    public final List<FileLoggerSpec<String>> fileLoggerSpecs;
+    public final List<TreeLoggerSpec<String>> treeLoggerSpecs;
 
     public final OperatorConfig operatorConfig;
     public final XmlPlan xmlPlan;
 
-    public long chainLength = 1_000_000;
+    private McmcSamplerSpec samplerSpec;
     public Long randomSeed = null;
     public String outputPrefix = null;
-    public long defaultLogEvery = 1000;
 
     private final Set<String> ids;
 
@@ -360,6 +365,15 @@ public class BeastXState {
         return path;
     }
 
+    public void setSamplerSpec(McmcSamplerSpec samplerSpec) {
+        this.samplerSpec = samplerSpec;
+    }
+
+    /** Returns the declared sampler, or the default sampler if the model declares none. */
+    public McmcSamplerSpec getSamplerSpec() {
+        return this.samplerSpec != null ? this.samplerSpec : new McmcSamplerSpec();
+    }
+
     /** Fill only missing logger kinds on the freshly built export state, before XML planning. */
     public void configureDefaultXmlLoggers(String fallbackPrefix) {
         String prefix = outputPrefix == null ? fallbackPrefix : outputPrefix;
@@ -374,50 +388,60 @@ public class BeastXState {
                 columns.add(tree + ".treeLength");
             }
             columns.addAll(stateNodesByPhyloSpecName.keySet().stream().sorted().toList());
-            if (screenLoggerSpecs.isEmpty()) addScreenLoggerSpec(defaultLogEvery, columns);
-            if (fileLoggerSpecs.isEmpty()) addFileLoggerSpec(defaultLogEvery, prefix + ".log", columns);
+            if (this.screenLoggerSpecs.isEmpty()) {
+                this.addScreenLoggerSpec(new ScreenLoggerSpec<>(LoggerSpec.DEFAULT_LOG_EVERY, columns, null));
+            }
+            if (this.fileLoggerSpecs.isEmpty()) {
+                this.addFileLoggerSpec(
+                        new FileLoggerSpec<>(LoggerSpec.DEFAULT_LOG_EVERY, prefix + ".log", columns, null));
+            }
         }
-        if (treeLoggerSpecs.isEmpty() && !treePriorDistributions.isEmpty()) {
-            addTreeLoggerSpec(defaultLogEvery, prefix + ".trees",
-                    treeModelsByPhyloSpecName.keySet().stream().sorted().toList());
+        if (this.treeLoggerSpecs.isEmpty()) {
+            this.treeLoggerSpecs.addAll(this.getDefaultTreeLoggerSpecs(prefix));
         }
-    }
-
-    public void addScreenLoggerSpec(long logEvery, List<String> parameterNames) {
-        this.screenLoggerSpecs.add(new ScreenLoggerSpec(logEvery, parameterNames));
-    }
-
-    public void addFileLoggerSpec(long logEvery, String fileName, List<String> parameterNames) {
-        this.fileLoggerSpecs.add(new FileLoggerSpec(logEvery, fileName, parameterNames));
-    }
-
-    public void addTreeLoggerSpec(long logEvery, String fileName, List<String> treeNames) {
-        this.treeLoggerSpecs.addAll(treeLoggerSpecs(logEvery, fileName, treeNames));
     }
 
     /**
-     * A BEAST X tree logger holds one tree, so several trees get one spec each, written to
-     * the file name with the tree's name before its extension (out.trees becomes out.t1.trees).
+     * Returns the tree loggers used when the model declares none. Every tree is logged if at least
+     * one tree is sampled. A single tree is logged to {@code <prefix>.trees}, several trees to
+     * {@code <prefix>.<tree>.trees} each.
      */
-    public static List<TreeLoggerSpec> treeLoggerSpecs(long logEvery, String fileName, List<String> treeNames) {
-        if (treeNames == null || treeNames.size() <= 1) {
-            return List.of(new TreeLoggerSpec(logEvery, fileName, treeNames));
+    public List<TreeLoggerSpec<String>> getDefaultTreeLoggerSpecs(String prefix) {
+        List<TreeLoggerSpec<String>> specs = new ArrayList<>();
+        if (this.treePriorDistributions.isEmpty()) {
+            return specs;
         }
 
-        List<TreeLoggerSpec> specs = new ArrayList<>();
-        for (String treeName : treeNames) {
-            specs.add(new TreeLoggerSpec(logEvery, treeFileName(fileName, treeName), List.of(treeName)));
+        List<String> trees = this.treeModelsByPhyloSpecName.keySet().stream().sorted().toList();
+        for (String tree : trees) {
+            String fileName = trees.size() == 1 ? prefix + ".trees" : prefix + "." + tree + ".trees";
+            specs.add(new TreeLoggerSpec<>(LoggerSpec.DEFAULT_LOG_EVERY, fileName, tree));
         }
+
         return specs;
     }
 
-    static String treeFileName(String fileName, String treeName) {
-        int dot = fileName.lastIndexOf('.');
-        // A dot before the last path separator belongs to a directory, not to an extension.
-        if (dot <= Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\'))) {
-            return fileName + "." + treeName;
+    public void addScreenLoggerSpec(ScreenLoggerSpec<String> spec) {
+        this.screenLoggerSpecs.add(spec);
+    }
+
+    public void addFileLoggerSpec(FileLoggerSpec<String> spec) {
+        this.fileLoggerSpecs.add(spec);
+    }
+
+    public void addTreeLoggerSpec(TreeLoggerSpec<String> spec) {
+        this.treeLoggerSpecs.add(spec);
+    }
+
+    /** Returns the PhyloSpec name under which the given tree is registered, or null if it is not. */
+    public String getPhyloSpecName(TreeModel treeModel) {
+        for (Map.Entry<String, TreeModel> entry : this.treeModelsByPhyloSpecName.entrySet()) {
+            if (entry.getValue() == treeModel) {
+                return entry.getKey();
+            }
         }
-        return fileName.substring(0, dot) + "." + treeName + fileName.substring(dot);
+
+        return null;
     }
 
     // Complete BEAST X object bundle needed to represent a relaxed clock model.
@@ -523,14 +547,5 @@ public class BeastXState {
                     "treeRandomWalkNodeHeightSize"
             ).contains(settingName);
         }
-    }
-
-    public record ScreenLoggerSpec(long logEvery, List<String> parameterNames) {
-    }
-
-    public record FileLoggerSpec(long logEvery, String fileName, List<String> parameterNames) {
-    }
-
-    public record TreeLoggerSpec(long logEvery, String fileName, List<String> treeNames) {
     }
 }
