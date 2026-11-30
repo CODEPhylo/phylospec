@@ -11,6 +11,7 @@ import tiling.runner.XmlRunnerOptions;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -77,7 +78,10 @@ public class BeastXBoundedRandomWalkTest {
         );
     }
 
-    /** Prior-only MCMC, in memory and from XML: the samples must match the prior's mean and variance. */
+    /**
+     * Prior-only MCMC, in memory and from XML: the samples must match the prior's mean, within four
+     * standard errors, and its variance.
+     */
     @ParameterizedTest(name = "{0}")
     @MethodSource("boundedPriors")
     public void boundedParameterSamplesItsPrior(String name, String prior, double expectedMean, double expectedVariance)
@@ -110,9 +114,27 @@ public class BeastXBoundedRandomWalkTest {
             double mean = samples.stream().mapToDouble(Double::doubleValue).average().orElseThrow();
             double variance = samples.stream().mapToDouble(v -> (v - mean) * (v - mean)).sum() / (samples.size() - 1);
 
-            assertEquals(expectedMean, mean, 0.02, name + " " + runName + " mean of x");
+            assertEquals(expectedMean, mean, 4 * standardError(samples), name + " " + runName + " mean of x");
             assertEquals(expectedVariance, variance, 0.1 * expectedVariance, name + " " + runName + " variance of x");
         }
+    }
+
+    /**
+     * Standard error of the mean from 50 batch means, which accounts for the autocorrelation of
+     * MCMC samples. A fixed tolerance can be less than two standard errors, so it fails by chance
+     * whenever the chain changes.
+     */
+    private static double standardError(List<Double> samples) {
+        int batches = 50;
+        int size = samples.size() / batches;
+        double[] means = new double[batches];
+        for (int batch = 0; batch < batches; batch++) {
+            means[batch] = samples.subList(batch * size, (batch + 1) * size).stream()
+                    .mapToDouble(Double::doubleValue).average().orElseThrow();
+        }
+        double overall = Arrays.stream(means).average().orElseThrow();
+        double variance = Arrays.stream(means).map(m -> (m - overall) * (m - overall)).sum() / (batches - 1);
+        return Math.sqrt(variance / batches);
     }
 
     private static List<Double> readColumn(Path logPath, String column) throws Exception {
