@@ -5,6 +5,7 @@ import dr.inference.mcmc.MCMC;
 import dr.inference.mcmc.MCMCOptions;
 import dr.inference.model.Likelihood;
 import dr.inference.operators.MCMCOperator;
+import dr.inference.operators.OperatorSchedule;
 import dr.inference.operators.SimpleOperatorSchedule;
 import dr.math.MathUtils;
 import tiling.BeastXModel;
@@ -21,6 +22,16 @@ import java.util.List;
  * into the MCMC structure expected by BEAST X.
  */
 public class MCMCBuilder {
+
+    /**
+     * How fast operator tuning settles. BEAST X adapts each operator after every step by
+     * 1/transform(count). Its default, log, still changes the tuning by about 6% after ten million
+     * steps, so the tuning keeps following the recent state and the chain samples a biased
+     * distribution: a sampled Gamma shape with its Gamma-distributed child came out 3.6% too low.
+     * Linear (1/count) lets the tuning settle, as adaptive MCMC requires.
+     */
+    public static final OperatorSchedule.OptimizationTransform OPTIMIZATION_SCHEDULE =
+            OperatorSchedule.OptimizationTransform.LINEAR;
 
     private final Long chainLengthOverride;
 
@@ -48,6 +59,7 @@ public class MCMCBuilder {
 
         SimpleOperatorSchedule operatorSchedule =
                 new SimpleOperatorSchedule();
+        operatorSchedule.setOptimizationTransform(OPTIMIZATION_SCHEDULE);
 
         List<MCMCOperator> operators =
                 new OperatorBuilder().build(model.beastState);
