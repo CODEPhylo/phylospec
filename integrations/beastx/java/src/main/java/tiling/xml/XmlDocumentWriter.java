@@ -6,6 +6,7 @@ import dr.inferencexml.operators.SimpleOperatorScheduleParser;
 import dr.util.Attribute;
 import dr.xml.XMLParser;
 import tiling.BeastXState;
+import tiling.mcmc.MCMCBuilder;
 
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -99,7 +100,12 @@ public class XmlDocumentWriter {
         writer.writeComment("Define operators");
         writer.writeOpenTag(
                 SimpleOperatorScheduleParser.OPERATOR_SCHEDULE,
-                new Attribute.Default<>(XMLParser.ID, "operators")
+                new Attribute[] {
+                        new Attribute.Default<>(XMLParser.ID, "operators"),
+                        new Attribute.Default<>(
+                                SimpleOperatorScheduleParser.OPTIMIZATION_SCHEDULE,
+                                MCMCBuilder.OPTIMIZATION_SCHEDULE.toString())
+                }
         );
 
         writeSection(writer, plan, XmlPlan.Section.OPERATORS);
