@@ -238,6 +238,22 @@ class RootAgeOperatorTest {
         assertCounts(restored, restoredDelegate);
     }
 
+    @Test
+    void builtFromInputsAsInXmlItKeepsTheNativeOperatorUnderItsOwnId() {
+        RealScalarParam<PositiveReal> age = age();
+        Tree tree = tree("tree");
+        ScaleTreeOperator delegate = treeScale(tree);
+        // Exported XML cannot repeat an ID, so the nested native operator comes back renamed.
+        delegate.setID("treeScaler1");
+        RootAgeOperator joint = new RootAgeOperator();
+        joint.setID("treeScaler");
+        joint.initByName(
+                "operator", delegate, "rootAge", age, "sampled", true, "tree", tree, "driver", tree, "weight", 5.0);
+
+        assertEquals("treeScaler", delegate.getID(), "Checkpoints are read back under the joint operator's ID.");
+        assertEquals(List.of(tree, age), joint.listStateNodes());
+    }
+
     private static RealScalarParam<PositiveReal> age() {
         RealScalarParam<PositiveReal> age = new RealScalarParam<>(5.0, PositiveReal.INSTANCE);
         age.setID("rootAge");

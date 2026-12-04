@@ -24,11 +24,6 @@ import org.w3c.dom.NodeList;
  */
 class BeastServiceRegistrationTest {
 
-    /** Public BEAST classes that cannot be created from XML yet, so registering them would not help. */
-    private static final Set<String> NOT_LOADABLE_FROM_XML = Set.of(
-            // No no-arg constructor, and its age, trees and driver are not BEAST inputs.
-            "tiling.RootAgeOperator");
-
     @Test
     void everyBeastClassOfTheIntegrationIsRegistered() throws Exception {
         Path classes = classesDirectory();
@@ -45,7 +40,7 @@ class BeastServiceRegistrationTest {
                 if (name.endsWith("module-info")) continue;
 
                 Class<?> type = Class.forName(name, false, getClass().getClassLoader());
-                if (canBeNamedInXml(type) && !registered.contains(name) && !NOT_LOADABLE_FROM_XML.contains(name)) {
+                if (canBeNamedInXml(type) && !registered.contains(name)) {
                     missing.add(name);
                 }
             }
