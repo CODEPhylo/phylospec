@@ -19,6 +19,12 @@ public final class LiveYuleModel extends YuleModel {
     }
 
     @Override
+    public void initAndValidate() {
+        super.initAndValidate();
+        if (rootAgeParameterInput.get() != null) RootAgeSupport.initAndValidate(this, rootAgeParameterInput.get());
+    }
+
+    @Override
     public double calculateTreeLogLikelihood(TreeInterface tree) {
         if (rootAgeParameterInput.get() != null && !RootAgeSupport.compatibleTree(tree, rootAgeParameterInput.get())) {
             return Double.NEGATIVE_INFINITY;

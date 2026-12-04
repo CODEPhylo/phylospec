@@ -2,6 +2,8 @@ package tiling;
 
 import beast.base.core.Input;
 import beast.base.core.Loggable;
+import beast.base.evolution.alignment.Taxon;
+import beast.base.evolution.alignment.TaxonSet;
 import beast.base.evolution.tree.Node;
 import beast.base.evolution.tree.Tree;
 import beast.base.evolution.tree.TreeUtils;
@@ -10,23 +12,43 @@ import beast.base.spec.domain.NonNegativeReal;
 import beast.base.spec.type.RealScalar;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** A live, read-only MRCA age for a fixed set of exact tree-tip identifiers. */
 public final class MrcaAgeValue extends CalculationNode implements RealScalar<NonNegativeReal>, Loggable {
 
     public final Input<Tree> treeInput =
             new Input<>("tree", "Tree whose current MRCA age is returned.", Input.Validate.REQUIRED);
-    public final Input<List<String>> cladeInput = new Input<>(
-            "clade",
-            "Fixed exact tip identifiers; repeated names select the same tip.",
-            new ArrayList<>(),
-            Input.Validate.REQUIRED);
+    // A TaxonSet rather than a list of names: BEAST writes a list of strings to XML as element text,
+    // which it cannot read back, while it writes taxa as references that keep their exact names.
+    public final Input<TaxonSet> cladeInput = new Input<>(
+            "clade", "Fixed exact tip identifiers; repeated names select the same tip.", Input.Validate.REQUIRED);
 
     private Set<String> selectedNames;
+
+    /**
+     * The selected tips as a taxon set. It reuses the tree's own taxa where it has them, so that
+     * exported XML refers to the same taxa instead of declaring a second taxon with the same name;
+     * other names, such as the tips of a fixed tree, get their taxon from {@code taxon}.
+     */
+    public static TaxonSet clade(Tree tree, List<String> names, Function<String, Taxon> taxon) {
+        Map<String, Taxon> treeTaxa = new HashMap<>();
+        if (tree.getTaxonset() != null) {
+            for (Taxon treeTaxon : tree.getTaxonset().taxonsetInput.get()) treeTaxa.put(treeTaxon.getID(), treeTaxon);
+        }
+        List<Taxon> taxa = new ArrayList<>();
+        for (String name : names) taxa.add(treeTaxa.containsKey(name) ? treeTaxa.get(name) : taxon.apply(name));
+        // Not initialised here: initAndValidate below reports an empty selection.
+        TaxonSet clade = new TaxonSet();
+        clade.taxonsetInput.setValue(taxa, clade);
+        return clade;
+    }
 
     @Override
     public void initAndValidate() {
@@ -34,8 +56,12 @@ public final class MrcaAgeValue extends CalculationNode implements RealScalar<No
         if (tree == null) {
             throw new IllegalArgumentException("A tree is required.");
         }
-        List<String> names = cladeInput.get();
-        if (names == null || names.isEmpty()) {
+        List<String> names = cladeInput.get() == null
+                ? List.of()
+                : cladeInput.get().taxonsetInput.get().stream()
+                        .map(Taxon::getID)
+                        .toList();
+        if (names.isEmpty()) {
             throw new IllegalArgumentException("Select at least one taxon for mrca.");
         }
         Set<String> selection = new LinkedHashSet<>();

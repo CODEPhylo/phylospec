@@ -1,10 +1,12 @@
 package runner;
 
+import beast.base.core.BEASTInterface;
 import beast.base.inference.*;
 import beast.base.parser.XMLParser;
 import beast.base.parser.XMLParserException;
 import beast.base.parser.XMLProducer;
 import beast.base.util.Randomizer;
+import beast.pkgmgmt.BEASTClassLoader;
 import beastconfig.BEASTState;
 import beastconfig.OutputPaths;
 import beastconfig.ReportingTreeLikelihood;
@@ -242,6 +244,10 @@ public class PhyloSpecRunner {
         Path staged = Files.createTempFile(target.getParent(), ".phylospec-export-", ".xml");
         try {
             Files.writeString(staged, xml, StandardCharsets.UTF_8);
+            // Register the BEAST classes on the classpath before the XML is loaded. Otherwise the
+            // parser searches the installed BEAST packages for them, and in the packaged CLI it takes
+            // the installation, whose lib/ holds these JARs, for one and loads a second copy of them.
+            BEASTClassLoader.loadService(BEASTInterface.class);
             if (!(new XMLParser().parseFile(staged.toFile()) instanceof MCMC)) {
                 throw new IOException("The exported XML did not load as a BEAST MCMC.");
             }

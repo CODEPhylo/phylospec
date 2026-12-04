@@ -162,6 +162,24 @@ class CliDistributionIT {
         assertTrue(content.contains("spec=\"tiling.LiveDirichletDistribution\""), result.details());
     }
 
+    @Test
+    void packagedBeast3ExportsLoadableModelWithoutData() throws Exception {
+        // Without an alignment, the first lookup of BEAST classes happens only when the XML is
+        // reloaded. It must not take the installation's lib/ for a BEAST package.
+        Path source = temporary.resolve("tree-prior.phylospec");
+        Files.writeString(source, """
+                Taxa taxa = [taxon(name="a"), taxon(name="b"), taxon(name="c"), taxon(name="d")]
+                Tree tree ~ Yule(birthRate=2.0, taxa=taxa)
+                NonNegativeReal ab = mrca(clade=["a", "b"], tree=tree)
+                Real z ~ Normal(mean=ab, sd=1.0)
+                """);
+        Path xml = workingDirectory.resolve("tree-prior.xml");
+
+        Result result = launch("export", source.toString(), "--xml", xml.toString());
+        assertEquals(0, result.exitCode(), result.details());
+        assertTrue(Files.readString(xml).contains("spec=\"tiling.MrcaAgeValue\""), result.details());
+    }
+
     private static void assertSuccessfulCheck(Result result, String engine, String library) {
         assertEquals(0, result.exitCode(), result.details());
         assertTrue(

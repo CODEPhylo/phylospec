@@ -59,7 +59,7 @@ class TipAgeTileTest {
         assertTrue(model.graph().operators.isEmpty());
         assertEquals(1, model.graph().calculationNodes.size());
         assertSame(NonNegativeReal.INSTANCE, model.value().getDomain());
-        assertEquals(List.of(name), model.value().cladeInput.get());
+        assertEquals(List.of(name), model.value().cladeInput.get().asStringList());
         assertValue(model, expected);
     }
 
@@ -141,7 +141,7 @@ class TipAgeTileTest {
         assertEquals(2, parameters.size());
         MrcaAgeValue value = assertInstanceOf(MrcaAgeValue.class, parameters.getFirst());
         assertSame(value, parameters.get(1));
-        assertEquals(List.of("A"), value.cladeInput.get());
+        assertEquals(List.of("A"), value.cladeInput.get().asStringList());
         leaf(value.treeInput.get(), "A").setHeight(0.75);
         assertEquals(0.75, value.get(), 0.0);
         assertEquals(0.75, loggedValue(value), 0.0);

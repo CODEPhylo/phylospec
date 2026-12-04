@@ -1,6 +1,7 @@
 package beastconfig;
 
 import beast.base.core.*;
+import beast.base.evolution.alignment.Taxon;
 import beast.base.evolution.tree.Tree;
 import beast.base.inference.*;
 import java.nio.file.Path;
@@ -33,6 +34,7 @@ public class BEASTState {
     private final List<BEASTObject> beastObjects;
     private final Set<BEASTObject> initializedBeastObjects;
     private final Set<String> ids;
+    private final Map<String, Taxon> taxa = new HashMap<>();
 
     public final HashMap<StateNode, TypeToken<?>> stateNodes;
     public final HashMap<CalculationNode, TypeToken<?>> calculationNodes;
@@ -96,6 +98,14 @@ public class BEASTState {
         this.screenLoggerSpecs = new ArrayList<>();
         this.fileLoggerSpecs = new ArrayList<>();
         this.treeLoggerSpecs = new ArrayList<>();
+    }
+
+    /**
+     * The taxon with this name, the same object every time. Exported XML identifies a taxon by its
+     * name, so two taxa of the same name would be written as two IDs and the second one renamed.
+     */
+    public Taxon taxon(String name) {
+        return taxa.computeIfAbsent(name, Taxon::new);
     }
 
     /** Resolves a file named by the model, preserving absolute paths. */

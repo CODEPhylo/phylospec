@@ -3,6 +3,7 @@ package tiles.functions;
 import static org.junit.jupiter.api.Assertions.*;
 
 import beast.base.core.Loggable;
+import beast.base.evolution.alignment.Taxon;
 import beast.base.evolution.tree.Node;
 import beast.base.evolution.tree.Tree;
 import beast.base.evolution.tree.TreeParser;
@@ -150,8 +151,9 @@ class MrcaTileTest {
     @MethodSource("invalidSelections")
     void rejectsEmptyBlankNullMissingAndNonTipNames(List<String> names) {
         MrcaAgeValue value = new MrcaAgeValue();
-        value.treeInput.setValue(new TreeParser("((A:1.0,B:1.0)inner:2.0,C:3.0);"), value);
-        value.cladeInput.setValue(names, value);
+        Tree tree = new TreeParser("((A:1.0,B:1.0)inner:2.0,C:3.0);");
+        value.treeInput.setValue(tree, value);
+        value.cladeInput.setValue(MrcaAgeValue.clade(tree, names, Taxon::new), value);
         assertThrows(IllegalArgumentException.class, value::initAndValidate);
     }
 
@@ -167,19 +169,20 @@ class MrcaTileTest {
         leaf(tree, "B").setID("A");
         MrcaAgeValue value = new MrcaAgeValue();
         value.treeInput.setValue(tree, value);
-        value.cladeInput.setValue(List.of("A"), value);
+        value.cladeInput.setValue(MrcaAgeValue.clade(tree, List.of("A"), Taxon::new), value);
         assertThrows(IllegalArgumentException.class, value::initAndValidate);
     }
 
     @Test
     void selectedNamesAreCopiedAtInitialization() {
         MrcaAgeValue value = new MrcaAgeValue();
-        value.treeInput.setValue(new TreeParser(NEWICK), value);
-        value.cladeInput.setValue(List.of("A", "B"), value);
+        Tree tree = new TreeParser(NEWICK);
+        value.treeInput.setValue(tree, value);
+        value.cladeInput.setValue(MrcaAgeValue.clade(tree, List.of("A", "B"), Taxon::new), value);
         value.initAndValidate();
 
-        value.cladeInput.get().clear();
-        value.cladeInput.get().addAll(List.of("C", "D"));
+        value.cladeInput.get().taxonsetInput.get().clear();
+        value.cladeInput.get().taxonsetInput.get().addAll(List.of(new Taxon("C"), new Taxon("D")));
 
         assertEquals(1.0, value.get(), 0.0);
     }

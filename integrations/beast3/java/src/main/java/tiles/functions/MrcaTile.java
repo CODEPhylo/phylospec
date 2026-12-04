@@ -36,7 +36,7 @@ public class MrcaTile extends GeneratorTile<MrcaAgeValue, BEASTState> {
 
         MrcaAgeValue value = new MrcaAgeValue();
         state.setInput(value, value.treeInput, tree);
-        state.setInput(value, value.cladeInput, clade);
+        state.setInput(value, value.cladeInput, MrcaAgeValue.clade(tree, clade, state::taxon));
         state.addCalculationNode(value, new TypeToken<MrcaAgeValue>() {}, getId("mrca", indexVariables, ""));
         try {
             state.initBEASTObject(value);
