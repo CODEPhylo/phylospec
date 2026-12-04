@@ -86,6 +86,25 @@ class BeastXmlExportTest {
                                 + "Real z ~ Normal(mean=root, sd=1.0)\n",
                         List.of("tiling.LiveYuleModel", "tiling.RootAgeValue")),
                 Arguments.of(
+                        "clade and tip ages, with taxon names that contain spaces",
+                        """
+                        Taxa species = [taxon(name="Homo sapiens"), taxon(name="Pan troglodytes"), taxon(name="c"), taxon(name="d")]
+                        Tree tree ~ Yule(birthRate=2.0, taxa=species)
+                        NonNegativeReal ape = mrca(clade=["Homo sapiens", "Pan troglodytes"], tree=tree)
+                        NonNegativeReal human = age(node="Homo sapiens", tree=tree)
+                        Real z ~ Normal(mean=ape, sd=1.0)
+                        Real w ~ Normal(mean=human, sd=1.0)
+                        """,
+                        List.of("tiling.LiveYuleModel", "tiling.MrcaAgeValue")),
+                Arguments.of("clade ages of two trees on the same taxa", TAXA + """
+                        Tree first ~ Yule(birthRate=2.0, taxa=samples)
+                        Tree second ~ Coalescent(populationSize=1.0, taxa=samples)
+                        NonNegativeReal firstAb = mrca(clade=["a", "b"], tree=first)
+                        NonNegativeReal secondAb = mrca(clade=["a", "b"], tree=second)
+                        Real z ~ Normal(mean=firstAb, sd=1.0)
+                        Real w ~ Normal(mean=secondAb, sd=1.0)
+                        """, List.of("tiling.MrcaAgeValue")),
+                Arguments.of(
                         "Bayesian skyline with random group sizes", TAXA + """
                         Vector<PositiveInteger> groupSizes ~ RandomComposition(total=5, numParts=2)
                         PositiveReal initialMean ~ LogNormal(logMean=0.0, logSd=1.0)

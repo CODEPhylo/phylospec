@@ -42,7 +42,7 @@ public class TipAgeTile extends GeneratorTile<MrcaAgeValue, BEASTState> {
         // The most recent common ancestor of a single tip is the tip itself.
         MrcaAgeValue value = new MrcaAgeValue();
         state.setInput(value, value.treeInput, tree);
-        state.setInput(value, value.cladeInput, List.of(name));
+        state.setInput(value, value.cladeInput, MrcaAgeValue.clade(tree, List.of(name), state::taxon));
         state.addCalculationNode(value, new TypeToken<MrcaAgeValue>() {}, getId("age", indexVariables, ""));
         try {
             state.initBEASTObject(value);

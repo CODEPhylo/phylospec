@@ -1,6 +1,5 @@
 package tiles.input;
 
-import beast.base.evolution.alignment.Taxon;
 import beast.base.evolution.alignment.TaxonSet;
 import beast.base.evolution.tree.TraitSet;
 import beastconfig.BEASTState;
@@ -86,8 +85,9 @@ public final class TaxaData extends AbstractList<TaxonValue> {
                     "Tree models currently require at least one sample at age zero. The supplied taxon ages have not been changed.");
         }
 
+        // Trees on the same taxa share the taxon objects, so exported XML keeps every tip's name.
         TaxonSet taxonSet = new TaxonSet(
-                Taxon.createTaxonList(values.stream().map(TaxonValue::name).toList()));
+                values.stream().map(taxon -> state.taxon(taxon.name())).toList());
         TraitSet ages = null;
         if (maximumAge > 0.0) {
             StringJoiner entries = new StringJoiner(",");

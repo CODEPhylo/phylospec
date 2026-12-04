@@ -229,6 +229,19 @@ class RootAgeBindingTest {
         assertEquals(5.0, tree(model.laws().getFirst()).getRoot().getHeight(), TOLERANCE);
     }
 
+    @Test
+    void inputsAreValidatedBeforeTheTreeIsBuilt() {
+        // BEAST's XML parser validates each object's inputs as it reads them and builds the tree
+        // only afterwards, so the check against the root age must wait for initAndValidate.
+        LiveYuleModel model = new LiveYuleModel();
+        model.treeInput.setValue(new Tree(), model);
+        model.birthDiffRateParameterInput.setValue(new RealScalarParam<>(2.0, PositiveReal.INSTANCE), model);
+        model.conditionalOnRootInput.setValue(true, model);
+        model.rootAgeParameterInput.setValue(new RealScalarParam<>(5.0, PositiveReal.INSTANCE), model);
+
+        assertDoesNotThrow(model::validateInputs);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"yule", "rates", "diversification"})
     void runnerShortChainMovesTheSharedRootAndKeepsEveryLoggedStateConsistent(String family) throws Exception {

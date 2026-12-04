@@ -79,6 +79,13 @@ public final class RootAgeSupport {
         if (!model.conditionalOnRootInput.get() || model.originHeightParameterInput.get() != null) {
             throw new IllegalArgumentException("rootAge requires conditioning on the root, not on the origin.");
         }
+    }
+
+    /**
+     * Checks the tree against the age once it is built. BEAST's XML parser validates each object's
+     * inputs as it reads them, but builds the tree only afterwards, in initAndValidate.
+     */
+    public static void initAndValidate(YuleModel model, RealScalar<? extends Real> age) {
         requireCompatibleTree(model.treeInput.get(), age);
     }
 
