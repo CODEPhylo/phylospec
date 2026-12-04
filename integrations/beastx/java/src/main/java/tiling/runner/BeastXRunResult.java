@@ -92,7 +92,13 @@ public record BeastXRunResult(
                         && this.beastState.treeLoggerSpecs.isEmpty()
                         && !this.beastState.treePriorDistributions.isEmpty()
         ) {
-            paths.add(Path.of(this.beastState.outputPrefix + ".trees"));
+            for (BeastXState.TreeLoggerSpec spec : BeastXState.treeLoggerSpecs(
+                    this.beastState.defaultLogEvery,
+                    this.beastState.outputPrefix + ".trees",
+                    new ArrayList<>(this.beastState.treeModelsByPhyloSpecName.keySet())
+            )) {
+                paths.add(Path.of(spec.fileName()));
+            }
         }
 
         return List.copyOf(paths);

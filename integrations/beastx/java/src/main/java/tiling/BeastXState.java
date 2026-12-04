@@ -367,7 +367,32 @@ public class BeastXState {
     }
 
     public void addTreeLoggerSpec(long logEvery, String fileName, List<String> treeNames) {
-        this.treeLoggerSpecs.add(new TreeLoggerSpec(logEvery, fileName, treeNames));
+        this.treeLoggerSpecs.addAll(treeLoggerSpecs(logEvery, fileName, treeNames));
+    }
+
+    /**
+     * A BEAST X tree logger holds one tree, so several trees get one spec each, written to
+     * the file name with the tree's name before its extension (out.trees becomes out.t1.trees).
+     */
+    public static List<TreeLoggerSpec> treeLoggerSpecs(long logEvery, String fileName, List<String> treeNames) {
+        if (treeNames == null || treeNames.size() <= 1) {
+            return List.of(new TreeLoggerSpec(logEvery, fileName, treeNames));
+        }
+
+        List<TreeLoggerSpec> specs = new ArrayList<>();
+        for (String treeName : treeNames) {
+            specs.add(new TreeLoggerSpec(logEvery, treeFileName(fileName, treeName), List.of(treeName)));
+        }
+        return specs;
+    }
+
+    static String treeFileName(String fileName, String treeName) {
+        int dot = fileName.lastIndexOf('.');
+        // A dot before the last path separator belongs to a directory, not to an extension.
+        if (dot <= Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\'))) {
+            return fileName + "." + treeName;
+        }
+        return fileName.substring(0, dot) + "." + treeName + fileName.substring(dot);
     }
 
     // Complete BEAST X object bundle needed to represent a relaxed clock model.

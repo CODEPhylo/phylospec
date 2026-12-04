@@ -125,15 +125,14 @@ public class LoggerBuilder {
         }
 
         if (beastState.treeLoggerSpecs.isEmpty() && !beastState.treePriorDistributions.isEmpty()) {
-            BeastXState.TreeLoggerSpec treeLoggerSpec =
-                    new BeastXState.TreeLoggerSpec(
-                            beastState.defaultLogEvery,
-                            beastState.outputPrefix + ".trees",
-                            new ArrayList<>(beastState.treeModelsByPhyloSpecName.keySet())
-                    );
-
-            for (TreeModel treeModel : getLoggedTrees(beastState, treeLoggerSpec.treeNames())) {
-                loggers.add(buildTreeLogger(treeLoggerSpec, treeModel));
+            for (BeastXState.TreeLoggerSpec treeLoggerSpec : BeastXState.treeLoggerSpecs(
+                    beastState.defaultLogEvery,
+                    beastState.outputPrefix + ".trees",
+                    new ArrayList<>(beastState.treeModelsByPhyloSpecName.keySet())
+            )) {
+                for (TreeModel treeModel : getLoggedTrees(beastState, treeLoggerSpec.treeNames())) {
+                    loggers.add(buildTreeLogger(treeLoggerSpec, treeModel));
+                }
             }
         }
     }
