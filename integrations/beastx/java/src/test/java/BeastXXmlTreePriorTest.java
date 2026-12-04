@@ -3,10 +3,12 @@ import dr.evomodel.speciation.SpeciationLikelihood;
 import dr.inference.model.Parameter;
 import org.junit.jupiter.api.Test;
 import tiling.BeastXModel;
+import tiling.BeastXState;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,6 +113,81 @@ public class BeastXXmlTreePriorTest {
         XmlTestSupport.assertXmlContains(treeLog, "Begin taxa;");
         XmlTestSupport.assertXmlContains(treeLog, "Begin trees;");
         XmlTestSupport.assertXmlContains(treeLog, "STATE_");
+    }
+
+    @Test
+    public void writesOneTreeLogPerTreeWhenALoggerHasSeveralTrees() throws Exception {
+        Path xmlPath =
+                XmlTestSupport.xmlPath("twoTreeLogger");
+
+        Path treeLogPath =
+                XmlTestSupport.treeLogPath("twoTreeLogger");
+
+        String fileName =
+                XmlTestSupport.unixPath(treeLogPath);
+
+        Path firstTreeLogPath =
+                Path.of(fileName.replaceFirst("\\.trees$", ".first.trees"));
+
+        Path secondTreeLogPath =
+                Path.of(fileName.replaceFirst("\\.trees$", ".second.trees"));
+
+        XmlTestSupport.prepare(xmlPath, firstTreeLogPath, secondTreeLogPath);
+
+        String source =
+                """
+                Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+                Taxa taxa = taxa(data)
+
+                Tree first ~ Yule(birthRate=1.0, taxa=taxa)
+                Tree second ~ BirthDeath(birthRate=2.0, deathRate=1.0, taxa=taxa)
+
+                mcmc {
+                    Integer chainLength = 5
+                    Integer randomSeed = 1234
+
+                    Logger treeLogger = treeLogger(
+                        logEvery=1,
+                        file="%s",
+                        trees=[first, second]
+                    )
+                }
+                """.formatted(fileName);
+
+        BeastXModel model =
+                XmlTestSupport.buildModel("xmlTwoTreeLogger", source);
+
+        String xml =
+                XmlTestSupport.writeXml(model, xmlPath);
+
+        // A BEAST X <logTree> takes exactly one tree, so each tree has its own logger and file.
+        assertEquals(2, xml.split("<logTree", -1).length - 1);
+        XmlTestSupport.assertXmlContains(xml, "fileName=\"" + XmlTestSupport.unixPath(firstTreeLogPath) + "\"");
+        XmlTestSupport.assertXmlContains(xml, "fileName=\"" + XmlTestSupport.unixPath(secondTreeLogPath) + "\"");
+
+        XmlTestSupport.runXml(xmlPath);
+
+        XmlTestSupport.assertNonEmptyFile(firstTreeLogPath, "BEAST X XML execution tree log of the first tree");
+        XmlTestSupport.assertNonEmptyFile(secondTreeLogPath, "BEAST X XML execution tree log of the second tree");
+    }
+
+    @Test
+    public void namesTheTreeLogOfEachTreeAfterTheTree() {
+        assertEquals(
+                List.of(
+                        new BeastXState.TreeLoggerSpec(10, "out/run.a.trees", List.of("a")),
+                        new BeastXState.TreeLoggerSpec(10, "out/run.b.trees", List.of("b"))
+                ),
+                BeastXState.treeLoggerSpecs(10, "out/run.trees", List.of("a", "b"))
+        );
+        assertEquals(
+                List.of(new BeastXState.TreeLoggerSpec(10, "out/run.trees", List.of("a"))),
+                BeastXState.treeLoggerSpecs(10, "out/run.trees", List.of("a"))
+        );
+        assertEquals(
+                "run.d/trees.a",
+                BeastXState.treeLoggerSpecs(10, "run.d/trees", List.of("a", "b")).getFirst().fileName()
+        );
     }
 
     @Test
