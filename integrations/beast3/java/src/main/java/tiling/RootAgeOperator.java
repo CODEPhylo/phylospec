@@ -12,6 +12,7 @@ import beast.base.spec.domain.Real;
 import beast.base.spec.inference.parameter.RealScalarParam;
 import beast.base.spec.type.RealScalar;
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
@@ -20,11 +21,21 @@ public final class RootAgeOperator extends Operator {
 
     public final Input<Operator> delegateInput = new Input<>(
             "operator", "Native operator providing the proposal and Hastings ratio.", Input.Validate.REQUIRED);
+    public final Input<RealScalar<? extends Real>> rootAgeInput =
+            new Input<>("rootAge", "Root age that every linked tree root equals.", Input.Validate.REQUIRED);
+    public final Input<Boolean> sampledInput = new Input<>(
+            "sampled", "Whether the root age is a sampled parameter that moves with the tree roots.", false);
+    public final Input<List<Tree>> treeInput =
+            new Input<>("tree", "Sampled trees whose root is the root age.", new ArrayList<>());
+    public final Input<StateNode> driverInput =
+            new Input<>("driver", "The tree or root age that the native operator changes.", Input.Validate.REQUIRED);
 
-    private final RealScalar<? extends Real> age;
-    private final RealScalarParam<?> sampledAge;
-    private final List<Tree> trees;
-    private final StateNode driver;
+    private RealScalar<? extends Real> age;
+    private RealScalarParam<?> sampledAge;
+    private List<Tree> trees;
+    private StateNode driver;
+
+    public RootAgeOperator() {}
 
     public RootAgeOperator(
             Operator delegate,
@@ -32,25 +43,40 @@ public final class RootAgeOperator extends Operator {
             RealScalarParam<?> sampledAge,
             List<Tree> trees,
             StateNode driver) {
-        if (driver == null || trees.isEmpty() || (driver != sampledAge && !trees.contains(driver))) {
-            throw new IllegalArgumentException("A root-age operator requires a linked tree or its age as driver.");
-        }
         if (sampledAge != null && sampledAge != age) {
             throw new IllegalArgumentException("The sampled root age must be the original scalar parameter.");
         }
-        this.age = age;
-        this.sampledAge = sampledAge;
-        this.trees = List.copyOf(trees);
-        this.driver = driver;
         delegateInput.setValue(delegate, this);
+        rootAgeInput.setValue(age, this);
+        sampledInput.setValue(sampledAge != null, this);
+        treeInput.setValue(new ArrayList<>(trees), this);
+        driverInput.setValue(driver, this);
         m_pWeight.setValue(delegate.getWeight(), this);
         setID(delegate.getID());
+        initAndValidate();
     }
 
     @Override
     public void initAndValidate() {
-        // The delegate follows the existing BEASTState initialization lifecycle.
+        // The delegate follows its own initialization lifecycle, in BEASTState or in the XML parser.
         // Do not reinitialize it or reset its tuning state here.
+        age = rootAgeInput.get();
+        trees = List.copyOf(treeInput.get());
+        driver = driverInput.get();
+        if (sampledInput.get()) {
+            if (!(age instanceof RealScalarParam<?> parameter)) {
+                throw new IllegalArgumentException("A sampled root age must be a scalar parameter.");
+            }
+            sampledAge = parameter;
+        } else {
+            sampledAge = null;
+        }
+        if (driver == null || trees.isEmpty() || (driver != sampledAge && !trees.contains(driver))) {
+            throw new IllegalArgumentException("A root-age operator requires a linked tree or its age as driver.");
+        }
+        // Checkpoints are written by the native operator under its own ID and read back under this
+        // operator's ID, so both must be the same. Exported XML has to give them different IDs.
+        if (getID() != null) delegateInput.get().setID(getID());
     }
 
     @Override

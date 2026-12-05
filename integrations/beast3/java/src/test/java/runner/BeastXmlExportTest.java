@@ -86,6 +86,21 @@ class BeastXmlExportTest {
                                 + "Real z ~ Normal(mean=root, sd=1.0)\n",
                         List.of("tiling.LiveYuleModel", "tiling.RootAgeValue")),
                 Arguments.of(
+                        "Yule tree with a fixed root age",
+                        TAXA + "Tree tree ~ Yule(birthRate=2.0, rootAge=1.5, taxa=samples)\n",
+                        List.of("tiling.LiveYuleModel", "tiling.RootAgeOperator")),
+                Arguments.of(
+                        "sampled root age shared by two trees",
+                        TAXA + """
+                        PositiveReal root ~ LogNormal(logMean=0.0, logSd=0.3)
+                        Tree first ~ Yule(birthRate=2.0, rootAge=root, taxa=samples)
+                        Tree second ~ BirthDeath(diversificationRate=1.0, turnover=0.5, rootAge=root, taxa=samples)
+                        """,
+                        List.of(
+                                "tiling.LiveYuleModel",
+                                "tiling.LiveBirthDeathGernhard08Model",
+                                "tiling.RootAgeOperator")),
+                Arguments.of(
                         "clade and tip ages, with taxon names that contain spaces",
                         """
                         Taxa species = [taxon(name="Homo sapiens"), taxon(name="Pan troglodytes"), taxon(name="c"), taxon(name="d")]
