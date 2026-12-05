@@ -82,7 +82,7 @@ class ExponentialRateBindingTest {
             assertEquals(List.of(rate), graph.operators.getFirst().listStateNodes());
         } else {
             assertSame(parameter(graph, "x"), value);
-            assertSame(NonNegativeReal.INSTANCE, value.getDomain());
+            assertSame(PositiveReal.INSTANCE, value.getDomain());
             assertEquals(1.0, fixedValue, 0.0);
         }
 
@@ -156,7 +156,7 @@ class ExponentialRateBindingTest {
     }
 
     @Test
-    void constantRateRetainsTheNonNegativeBackendDomain() throws Exception {
+    void constantRateGivesAPositiveValueAsTheCoreTypeSays() throws Exception {
         BEASTState graph = build("PositiveReal x ~ Exponential(rate=2.3)");
         RealScalarParam<?> value = parameter(graph, "x");
         Exponential distribution = assertInstanceOf(Exponential.class, graph.priorDistributions.get(value));
@@ -167,14 +167,43 @@ class ExponentialRateBindingTest {
         assertTrue(graph.likelihoodDistributions.isEmpty());
         assertEquals(1, graph.operators.size());
 
-        assertSame(NonNegativeReal.INSTANCE, value.getDomain());
+        assertSame(PositiveReal.INSTANCE, value.getDomain());
         assertEquals(1.0, value.get(), 0.0);
         assertEquals(1.0 / 2.3, mean.get(), 0.0);
         assertEquals(exponentialLogDensity(1.0, 2.3), distribution.calculateLogP(), TOLERANCE);
 
-        // Test the existing native boundary, without changing the core definition.
-        value.set(0.0);
-        assertEquals(Math.log(2.3), distribution.calculateLogP(), TOLERANCE);
+        // Exponential is Distribution<PositiveReal> in the core library, so 0 is outside the value's domain.
+        assertThrows(IllegalArgumentException.class, () -> value.set(0.0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "PositiveReal y ~ LogNormal(logMean=0.0, logSd=x)",
+                "Alignment alignment ~ PhyloCTMC(tree=tree, qMatrix=jc69(),"
+                        + " branchRates~StrictClock(clockRate=x, tree=tree)) observed as data",
+                "Alignment alignment ~ PhyloCTMC(tree=tree,"
+                        + " qMatrix=hky(kappa=x, baseFrequencies=[0.25, 0.25, 0.25, 0.25])) observed as data",
+                "Alignment alignment ~ PhyloCTMC(tree=tree, qMatrix=jc69(),"
+                        + " siteRates~DiscreteGammaInv(shape=x, numCategories=4, numSites=numSites(data))) observed as data"
+            })
+    void drawnValueIsAcceptedWhereAPositiveRealIsExpected(String use) throws Exception {
+        String source = """
+                Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+                Tree tree ~ Yule(birthRate=1.0, taxa=taxa(data))
+                PositiveReal x ~ Exponential(rate=2.0)
+                """ + use;
+
+        BEASTState graph = build(source);
+        RealScalarParam<?> value = parameter(graph, "x");
+        Exponential prior = assertInstanceOf(Exponential.class, graph.priorDistributions.get(value));
+
+        assertSame(PositiveReal.INSTANCE, value.getDomain());
+        assertSame(value, prior.paramInput.get());
+        // Besides its prior, the drawn value feeds the argument it was passed to.
+        assertTrue(
+                value.getOutputs().stream().anyMatch(output -> output != prior),
+                value.getOutputs().toString());
     }
 
     @ParameterizedTest
