@@ -14,7 +14,7 @@ import tiling.BoundDistribution;
 import tiling.ReciprocalValue;
 
 public class ExponentialTile
-        extends GeneratorTile<BoundDistribution<RealScalarParam<NonNegativeReal>, Exponential>, BEASTState> {
+        extends GeneratorTile<BoundDistribution<RealScalarParam<PositiveReal>, Exponential>, BEASTState> {
 
     @Override
     public String getPhyloSpecGeneratorName() {
@@ -24,7 +24,7 @@ public class ExponentialTile
     GeneratorTileInput<RealScalar<PositiveReal>, BEASTState> rateInput = new GeneratorTileInput<>("rate");
 
     @Override
-    public BoundDistribution<RealScalarParam<NonNegativeReal>, Exponential> applyTile(
+    public BoundDistribution<RealScalarParam<PositiveReal>, Exponential> applyTile(
             BEASTState beastState, IdentityHashMap<Expr.Variable, Integer> indexVariables) {
         RealScalar<PositiveReal> rate = this.rateInput.apply(beastState, indexVariables);
 
@@ -36,12 +36,19 @@ public class ExponentialTile
         Exponential distribution = new Exponential();
         beastState.setInput(distribution, distribution.meanInput, mean);
 
-        RealScalarParam<NonNegativeReal> defaultState = new RealScalarParam<>(1.0, NonNegativeReal.INSTANCE);
+        // The core library declares Exponential as Distribution<PositiveReal>, so the value can be
+        // passed to PositiveReal arguments. BEAST's Exponential takes the wider NonNegativeReal.
+        RealScalarParam<PositiveReal> defaultState = new RealScalarParam<>(1.0, PositiveReal.INSTANCE);
 
         return new BoundDistribution<>(
                 distribution,
                 defaultState,
-                stateNode -> beastState.setInput(distribution, distribution.paramInput, stateNode),
+                stateNode -> beastState.setInput(distribution, distribution.paramInput, asNonNegative(stateNode)),
                 OperatorSelector::getDefaultOperators);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static RealScalar<NonNegativeReal> asNonNegative(RealScalar<PositiveReal> value) {
+        return (RealScalar) value;
     }
 }

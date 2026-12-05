@@ -97,7 +97,7 @@ class SqrtTileTest {
         assertNotSame(first, second);
         assertSame(x, first.xInput.get());
         assertSame(x, second.xInput.get());
-        assertSame(family.equals("Gamma") ? PositiveReal.INSTANCE : NonNegativeReal.INSTANCE, x.getDomain());
+        assertSame(PositiveReal.INSTANCE, x.getDomain());
         assertSame(NonNegativeReal.INSTANCE, first.getDomain());
         assertSame(NonNegativeReal.INSTANCE, second.getDomain());
         assertTrue(x.getOutputs().containsAll(List.of(first, second)));
@@ -128,8 +128,9 @@ class SqrtTileTest {
         assertEquals(expectedPosterior(family, x.get()), state.robustlyCalcPosterior(posterior), TOLERANCE);
 
         // Explicit moves isolate the dependency and restoration checks from operator policy.
-        // The non-negative input visits zero, where the result must remain exactly zero.
-        double[] proposals = family.equals("Gamma") ? new double[] {4.0, 9.0, 2.25} : new double[] {0.0, 9.0, 4.0};
+        // Both priors give a PositiveReal, so the moves stay above zero; sqrt(0) is covered by
+        // fixedInputKeepsTheExistingScalarPath.
+        double[] proposals = family.equals("Gamma") ? new double[] {4.0, 9.0, 2.25} : new double[] {0.25, 9.0, 4.0};
         boolean[] decisions = {true, false, true};
         for (int step = 0; step < proposals.length; step++) {
             double previousX = x.get();

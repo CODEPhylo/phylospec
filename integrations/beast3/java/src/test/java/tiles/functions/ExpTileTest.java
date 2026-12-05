@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import beast.base.inference.CompoundDistribution;
 import beast.base.inference.Distribution;
 import beast.base.inference.State;
-import beast.base.spec.domain.NonNegativeReal;
 import beast.base.spec.domain.PositiveReal;
 import beast.base.spec.domain.Real;
 import beast.base.spec.domain.UnitInterval;
@@ -114,7 +113,7 @@ class ExpTileTest {
                 switch (family) {
                     case "Normal" -> Real.INSTANCE;
                     case "Gamma" -> PositiveReal.INSTANCE;
-                    case "Exponential" -> NonNegativeReal.INSTANCE;
+                    case "Exponential" -> PositiveReal.INSTANCE;
                     case "Beta" -> UnitInterval.INSTANCE;
                     default -> throw new IllegalArgumentException(family);
                 };
@@ -174,7 +173,7 @@ class ExpTileTest {
                 switch (family) {
                     case "Normal" -> new double[] {-1.0, 0.0, 1.0, 0.5};
                     case "Gamma" -> new double[] {0.25, 0.5, 1.5, 1.25};
-                    case "Exponential" -> new double[] {0.0, 0.5, 1.5, 1.0};
+                    case "Exponential" -> new double[] {0.25, 0.5, 1.5, 1.0};
                     case "Beta" -> new double[] {0.2, 0.4, 0.7, 0.8};
                     default -> throw new IllegalArgumentException(family);
                 };
