@@ -6,13 +6,14 @@ import dr.inference.distribution.DistributionLikelihood;
 import dr.inference.distribution.UniformDistributionModel;
 import dr.inference.model.Parameter;
 import org.phylospec.ast.Expr;
+import org.phylospec.ast.Stmt;
 import org.phylospec.domain.NonNegativeReal;
 import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.TemplateTile;
 import org.phylospec.types.RealScalar;
 import org.phylospec.typeresolver.Stochasticity;
 import tiling.BeastXState;
-import tiling.model.RootCalibration;
+import tiling.model.AgeCalibration;
 import tiling.params.BeastXStatisticRealScalar;
 
 import java.util.IdentityHashMap;
@@ -97,6 +98,10 @@ public class RootObservedBetweenTile extends TemplateTile<RealScalar<NonNegative
             );
         }
 
+        // Each calibration has its own statistic id: two calibrations would otherwise write two
+        // statistics (and taxon lists) with one id to XML.
+        rootAgeStatistic.setId(beastState.getAvailableID("rootAge"));
+
         calibrationPrior.addData(rootAgeStatistic);
 
         beastState.addCalibrationPriorDistribution(
@@ -106,7 +111,12 @@ public class RootObservedBetweenTile extends TemplateTile<RealScalar<NonNegative
 
         // The starting tree is placed inside the interval: its default root height would
         // otherwise make the calibration, and so the initial posterior, zero.
-        beastState.addRootCalibration(tree, new RootCalibration(from.get(), to.get()));
+        beastState.addRootCalibration(tree, new AgeCalibration(from.get(), to.get()));
+
+        // The age can be logged by its PhyloSpec name, as for an assignment without a calibration.
+        if (this.getRootNode() instanceof Stmt statement) {
+            beastState.calculationNodesByPhyloSpecName.putIfAbsent(statement.getName(), rootAgeStatistic);
+        }
 
         // The root age follows the tree during MCMC, as for rootAge(tree) without a calibration.
         return new BeastXStatisticRealScalar<>(

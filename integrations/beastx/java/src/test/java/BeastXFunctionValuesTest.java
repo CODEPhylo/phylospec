@@ -1,3 +1,5 @@
+import dr.evolution.tree.NodeRef;
+import dr.evolution.tree.TreeUtils;
 import dr.evomodel.tree.TMRCAStatistic;
 import dr.evomodel.tree.TreeModel;
 import dr.inference.model.Likelihood;
@@ -30,6 +32,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -164,6 +167,27 @@ public class BeastXFunctionValuesTest {
 
         tree.setNodeHeight(tree.getRoot(), 2.0 * height);
         assertEquals(2.0 * height, rootAge.get(), 1e-12);
+    }
+
+    /** A calibrated clade age follows the tree and can be found, and so logged, by its name. */
+    @Test
+    public void calibratedMrcaAgeFollowsTheTreeAndHasItsName() throws Exception {
+        BeastXState state = new PhyloSpecRunner("""
+                Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+                Taxa taxa = taxa(data)
+                Tree tree ~ Yule(birthRate=2.0, taxa=taxa)
+                Age h = mrca(clade=["Homo_sapiens", "Pan"], tree=tree) observed between [0.5, 3.0]
+                """).buildState("test");
+
+        TreeModel tree = state.treeModelsByPhyloSpecName.get("tree");
+        Statistic h = state.calculationNodesByPhyloSpecName.get("h");
+        NodeRef ancestor = TreeUtils.getCommonAncestorNode(tree, Set.of("Homo_sapiens", "Pan"));
+
+        double height = tree.getNodeHeight(ancestor);
+        assertEquals(height, h.getStatisticValue(0), 1e-12);
+
+        tree.setNodeHeight(ancestor, 0.5 * height);
+        assertEquals(0.5 * height, h.getStatisticValue(0), 1e-12);
     }
 
     /**

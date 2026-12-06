@@ -6,15 +6,18 @@ import dr.inference.distribution.DistributionLikelihood;
 import dr.inference.distribution.UniformDistributionModel;
 import dr.inference.model.Parameter;
 import org.phylospec.ast.Expr;
+import org.phylospec.ast.Stmt;
 import org.phylospec.domain.NonNegativeReal;
 import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.TemplateTile;
 import org.phylospec.types.RealScalar;
 import org.phylospec.typeresolver.Stochasticity;
 import tiles.functions.CladeTaxa;
-import tiling.params.BeastXRealScalarParam;
 import tiling.BeastXState;
+import tiling.model.AgeCalibration;
+import tiling.params.BeastXStatisticRealScalar;
 
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
@@ -100,6 +103,10 @@ public class MRCAObservedBetweenTile extends TemplateTile<RealScalar<NonNegative
                         "Age h = mrca(clade=[\"Homo_sapiens\", \"Pan\"], tree=tree) observed between [1.0, 10.0]"
                 );
 
+        // Each calibration has its own statistic id: two calibrations would otherwise write two
+        // statistics (and taxon lists) with one id to XML.
+        mrcaStatistic.setId(beastState.getAvailableID("mrcaAge"));
+
         calibrationPrior.addData(mrcaStatistic);
 
         beastState.addCalibrationPriorDistribution(
@@ -107,9 +114,31 @@ public class MRCAObservedBetweenTile extends TemplateTile<RealScalar<NonNegative
                 "mrcaCalibration"
         );
 
-        return new BeastXRealScalarParam<>(
-                mrcaStatistic.getStatisticValue(0),
-                NonNegativeReal.INSTANCE
+        // The starting tree places the common ancestor inside the interval: the default tree may
+        // put it elsewhere, which would make the initial posterior zero. A clade of every tip has
+        // the root as its ancestor; a single tip's age is fixed by its date and is left alone.
+        Set<String> tips =
+                new HashSet<>(clade);
+
+        AgeCalibration calibration =
+                new AgeCalibration(from.get(), to.get());
+
+        if (tips.size() == tree.getTaxonCount()) {
+            beastState.addRootCalibration(tree, calibration);
+        } else if (tips.size() > 1) {
+            beastState.addCladeCalibration(tree, tips, calibration);
+        }
+
+        // The age can be logged by its PhyloSpec name, as for an assignment without a calibration.
+        if (this.getRootNode() instanceof Stmt statement) {
+            beastState.calculationNodesByPhyloSpecName.putIfAbsent(statement.getName(), mrcaStatistic);
+        }
+
+        // The age follows the tree during MCMC, as for mrca(clade, tree) without a calibration.
+        return new BeastXStatisticRealScalar<>(
+                mrcaStatistic,
+                NonNegativeReal.INSTANCE,
+                beastState.treePriorDistributions.containsKey(tree)
         );
     }
 }

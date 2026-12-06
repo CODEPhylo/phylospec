@@ -683,6 +683,167 @@ public class BeastXXmlTreePriorTest {
         return xml;
     }
 
+    /**
+     * Homo_sapiens and Gorilla are not a clade of the default starting tree, so the starting tree
+     * is rebuilt with both calibrated clades monophyletic. Each common ancestor starts in the
+     * middle of its calibration, above its subclades: Homo_sapiens and Gorilla at 6 in [5, 7], the
+     * great apes at 13 in [6, 20] and the root at 60 in [50, 70]. The calibrated ages are logged by
+     * name and follow the tree.
+     */
+    @Test
+    public void startsCladeCalibratedTreeInsideEachCalibration() throws Exception {
+        Path xmlPath =
+                XmlTestSupport.xmlPath("cladeCalibrationStart");
+
+        Path logPath =
+                XmlTestSupport.logPath("cladeCalibrationStart");
+
+        XmlTestSupport.prepare(xmlPath, logPath);
+
+        String source =
+                PRIMATE_TAXA + """
+                Tree tree ~ Yule(birthRate=0.05, taxa=taxa)
+                Age root = rootAge(tree=tree) observed between [50.0, 70.0]
+                Age humanGorilla = mrca(clade=["Homo_sapiens", "Gorilla"], tree=tree) observed between [5.0, 7.0]
+                Age greatApes = mrca(clade=["Homo_sapiens", "Pan", "Gorilla", "Pongo"], tree=tree) observed between [6.0, 20.0]
+
+                mcmc {
+                    Integer chainLength = 200
+                    Integer randomSeed = 1234
+
+                    Logger fileLogger = fileLogger(
+                        logEvery=1,
+                        file="%s",
+                        parameters=[humanGorilla, greatApes, root]
+                    )
+                }
+                """.formatted(XmlTestSupport.unixPath(logPath));
+
+        String xml =
+                XmlTestSupport.buildAndWriteXml("cladeCalibrationStart", source, xmlPath);
+
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"60.0\">");
+        XmlTestSupport.assertXmlContains(xml, "<clade height=\"6.0\">");
+        XmlTestSupport.assertXmlContains(xml, "<clade height=\"13.0\">");
+        // Each calibration has its own statistic.
+        XmlTestSupport.assertXmlContains(xml, "<tmrcaStatistic id=\"mrcaAge\"");
+        XmlTestSupport.assertXmlContains(xml, "<tmrcaStatistic id=\"mrcaAge_2\"");
+
+        XmlTestSupport.runXml(xmlPath);
+
+        List<Double> humanGorilla =
+                XmlTestSupport.readColumn(logPath, "humanGorilla");
+
+        List<Double> greatApes =
+                XmlTestSupport.readColumn(logPath, "greatApes");
+
+        List<Double> root =
+                XmlTestSupport.readColumn(logPath, "root");
+
+        assertEquals(6.0, humanGorilla.get(0), 1e-9);
+        assertEquals(13.0, greatApes.get(0), 1e-9);
+        assertEquals(60.0, root.get(0), 1e-9);
+
+        for (int i = 0; i < root.size(); i++) {
+            assertTrue(humanGorilla.get(i) >= 5.0 && humanGorilla.get(i) <= 7.0, "humanGorilla " + humanGorilla.get(i));
+            assertTrue(greatApes.get(i) >= humanGorilla.get(i) && greatApes.get(i) <= 20.0, "greatApes " + greatApes.get(i));
+            assertTrue(root.get(i) >= 50.0 && root.get(i) <= 70.0, "root " + root.get(i));
+        }
+
+        assertTrue(humanGorilla.stream().distinct().count() > 1, "The calibrated clade age should follow the tree.");
+    }
+
+    /**
+     * The simulated coalescent tree may not have the clade, so it is replaced in the same way. An
+     * uncalibrated root starts at twice the height of the calibrated clade.
+     */
+    @Test
+    public void startsCladeCalibratedCoalescentTreeInsideTheCalibration() throws Exception {
+        Path xmlPath =
+                XmlTestSupport.xmlPath("cladeCalibrationStartCoalescent");
+
+        Path logPath =
+                XmlTestSupport.logPath("cladeCalibrationStartCoalescent");
+
+        XmlTestSupport.prepare(xmlPath, logPath);
+
+        String source =
+                PRIMATE_TAXA + """
+                Tree tree ~ Coalescent(populationSize=1.0, taxa=taxa)
+                Age humanGorilla = mrca(clade=["Homo_sapiens", "Gorilla"], tree=tree) observed between [5.0, 7.0]
+
+                mcmc {
+                    Integer chainLength = 5
+                    Integer randomSeed = 1234
+
+                    Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=[humanGorilla])
+                }
+                """.formatted(XmlTestSupport.unixPath(logPath));
+
+        String xml =
+                XmlTestSupport.buildAndWriteXml("cladeCalibrationStartCoalescent", source, xmlPath);
+
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"12.0\">");
+        XmlTestSupport.assertXmlContains(xml, "<newick id=\"tree_unscaledStartingTree\"");
+        XmlTestSupport.assertXmlContains(xml, "<clade height=\"6.0\">");
+
+        XmlTestSupport.runXml(xmlPath);
+
+        assertEquals(6.0, XmlTestSupport.readColumn(logPath, "humanGorilla").get(0), 1e-9);
+    }
+
+    @Test
+    public void rejectsCalibratedCladesThatOverlap() {
+        assertXmlExportFails(
+                "cladeCalibrationOverlap",
+                """
+                Age a = mrca(clade=["Homo_sapiens", "Pan"], tree=tree) observed between [5.0, 7.0]
+                Age b = mrca(clade=["Pan", "Gorilla"], tree=tree) observed between [5.0, 9.0]
+                """,
+                "share some tips but not all"
+        );
+    }
+
+    @Test
+    public void rejectsCalibrationsThatCannotAllHold() {
+        assertXmlExportFails(
+                "cladeCalibrationAboveRoot",
+                """
+                Age root = rootAge(tree=tree) observed between [1.0, 3.0]
+                Age a = mrca(clade=["Homo_sapiens", "Pan"], tree=tree) observed between [5.0, 7.0]
+                """,
+                "cannot all hold"
+        );
+    }
+
+    /** Writes the calibrations on a Yule tree of the primate taxa and expects the export to fail. */
+    private static void assertXmlExportFails(String runName, String calibrations, String expectedMessage) {
+        String source =
+                PRIMATE_TAXA + """
+                Tree tree ~ Yule(birthRate=0.05, taxa=taxa)
+                %s
+                mcmc {
+                    Integer chainLength = 5
+                    Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                }
+                """.formatted(calibrations, XmlTestSupport.unixPath(XmlTestSupport.logPath(runName)));
+
+        Exception exception =
+                assertThrows(
+                        Exception.class,
+                        () -> XmlTestSupport.buildAndWriteXml(runName, source, XmlTestSupport.xmlPath(runName))
+                );
+
+        Throwable cause = exception;
+        while (cause.getCause() != null && !String.valueOf(cause.getMessage()).contains(expectedMessage)) {
+            cause = cause.getCause();
+        }
+        assertTrue(
+                String.valueOf(cause.getMessage()).contains(expectedMessage),
+                "Unexpected error: " + exception
+        );
+    }
+
     @Test
     public void writesParsesAndRunsMRCACalibrationYuleTreeMCMCXml() throws Exception {
         Path xmlPath =
