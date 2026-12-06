@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BeastXXmlTreePriorTest {
@@ -539,6 +540,147 @@ public class BeastXXmlTreePriorTest {
         XmlTestSupport.assertXmlContains(treeLog, "#NEXUS");
         XmlTestSupport.assertXmlContains(treeLog, "Begin trees;");
         XmlTestSupport.assertXmlContains(treeLog, "STATE_");
+    }
+
+    /**
+     * The default starting tree has root height 4. Outside the calibration it would make the
+     * initial posterior zero, so the starting tree is rescaled to the middle of the calibration.
+     */
+    @Test
+    public void startsRootCalibratedYuleTreeInsideTheCalibration() throws Exception {
+        String xml =
+                writeAndRunCalibratedTree(
+                        "rootCalibrationStartYule",
+                        PRIMATE_TAXA,
+                        "Yule(birthRate=0.05, taxa=taxa)",
+                        "[50.0, 70.0]",
+                        60.0
+                );
+
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"60.0\">");
+        XmlTestSupport.assertXmlContains(xml, "<newick id=\"tree_unscaledStartingTree\"");
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree idref=\"tree_startingTree\"/>");
+    }
+
+    /** The simulated coalescent starting tree is rescaled the same way. */
+    @Test
+    public void startsRootCalibratedCoalescentTreeInsideTheCalibration() throws Exception {
+        String xml =
+                writeAndRunCalibratedTree(
+                        "rootCalibrationStartCoalescent",
+                        PRIMATE_TAXA,
+                        "Coalescent(populationSize=1.0, taxa=taxa)",
+                        "[50.0, 70.0]",
+                        60.0
+                );
+
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"60.0\">");
+        XmlTestSupport.assertXmlContains(xml, "<coalescentSimulator id=\"tree_unscaledStartingTree\">");
+    }
+
+    /** With dated tips, the root starts in the middle of the part of the calibration above the oldest tip (age 3). */
+    @Test
+    public void startsRootCalibratedTreeWithDatedTipsAboveTheOldestTip() throws Exception {
+        writeAndRunCalibratedTree(
+                "rootCalibrationStartDated",
+                DATED_TAXA,
+                "Coalescent(populationSize=1.0, taxa=taxa)",
+                "[1.0, 5.0]",
+                4.0
+        );
+    }
+
+    @Test
+    public void rejectsRootCalibrationBelowTheOldestTip() {
+        Exception exception =
+                assertThrows(
+                        Exception.class,
+                        () -> XmlTestSupport.buildAndWriteXml(
+                                "rootCalibrationBelowOldestTip",
+                                DATED_TAXA + """
+                                Tree tree ~ Coalescent(populationSize=1.0, taxa=taxa)
+                                Age root = rootAge(tree=tree) observed between [0.5, 2.0]
+
+                                mcmc {
+                                    Integer chainLength = 5
+                                    Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                                }
+                                """.formatted(
+                                        XmlTestSupport.unixPath(XmlTestSupport.logPath("rootCalibrationBelowOldestTip"))
+                                ),
+                                XmlTestSupport.xmlPath("rootCalibrationBelowOldestTip")
+                        )
+                );
+
+        Throwable cause = exception;
+        while (cause.getCause() != null && !String.valueOf(cause.getMessage()).contains("oldest tip")) {
+            cause = cause.getCause();
+        }
+        assertTrue(
+                String.valueOf(cause.getMessage()).contains("is not above its oldest tip"),
+                "Unexpected error: " + exception
+        );
+    }
+
+    private static final String PRIMATE_TAXA =
+            """
+            Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+            Taxa taxa = taxa(data)
+            """;
+
+    private static final String DATED_TAXA =
+            """
+            Alignment data = fromNexus(
+                file="src/test/java/resources/dated-simple.nex",
+                date=parse(regex=".*_(\\d+(?:\\.\\d+)?)$")
+            )
+            Taxa taxa = taxa(data)
+            """;
+
+    /** Writes and runs a short chain, and checks the root height of its first logged state. */
+    private static String writeAndRunCalibratedTree(
+            String runName,
+            String taxa,
+            String treePrior,
+            String calibration,
+            double expectedStartingRootHeight
+    ) throws Exception {
+        Path xmlPath =
+                XmlTestSupport.xmlPath(runName);
+
+        Path logPath =
+                XmlTestSupport.logPath(runName);
+
+        XmlTestSupport.prepare(xmlPath, logPath);
+
+        String source =
+                taxa + """
+                Tree tree ~ %s
+                Age root = rootAge(tree=tree) observed between %s
+
+                mcmc {
+                    Integer chainLength = 5
+                    Integer randomSeed = 1234
+
+                    Logger fileLogger = fileLogger(
+                        logEvery=1,
+                        file="%s",
+                        parameters=["tree.height"]
+                    )
+                }
+                """.formatted(treePrior, calibration, XmlTestSupport.unixPath(logPath));
+
+        String xml =
+                XmlTestSupport.buildAndWriteXml(runName, source, xmlPath);
+
+        XmlTestSupport.runXml(xmlPath);
+
+        List<Double> heights =
+                XmlTestSupport.readColumn(logPath, "tree.height");
+
+        assertEquals(expectedStartingRootHeight, heights.get(0), 1e-9);
+
+        return xml;
     }
 
     @Test

@@ -11,8 +11,9 @@ import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.TemplateTile;
 import org.phylospec.types.RealScalar;
 import org.phylospec.typeresolver.Stochasticity;
-import tiling.params.BeastXRealScalarParam;
 import tiling.BeastXState;
+import tiling.model.RootCalibration;
+import tiling.params.BeastXStatisticRealScalar;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -103,9 +104,15 @@ public class RootObservedBetweenTile extends TemplateTile<RealScalar<NonNegative
                 "rootCalibration"
         );
 
-        return new BeastXRealScalarParam<>(
-                rootAgeStatistic.getStatisticValue(0),
-                NonNegativeReal.INSTANCE
+        // The starting tree is placed inside the interval: its default root height would
+        // otherwise make the calibration, and so the initial posterior, zero.
+        beastState.addRootCalibration(tree, new RootCalibration(from.get(), to.get()));
+
+        // The root age follows the tree during MCMC, as for rootAge(tree) without a calibration.
+        return new BeastXStatisticRealScalar<>(
+                rootAgeStatistic,
+                NonNegativeReal.INSTANCE,
+                beastState.treePriorDistributions.containsKey(tree)
         );
     }
 }

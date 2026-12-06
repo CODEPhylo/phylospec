@@ -10,6 +10,7 @@ import dr.evomodel.coalescent.demographicmodel.PiecewisePopulationModel;
 import dr.evomodel.tree.TreeModel;
 import dr.inference.model.AbstractModelLikelihood;
 import tiling.BeastXState;
+import tiling.model.RootCalibration;
 import tiling.model.StartingTreeSpec;
 import tiling.xml.XmlElement;
 import tiling.xml.XmlPlan;
@@ -117,10 +118,79 @@ public class TreeModelXmlBuilder {
         );
     }
 
+    /**
+     * The starting tree, rescaled into the root calibration if the tree has one: BEAST X starts
+     * from it as it is, and a root outside the calibration makes the initial posterior zero.
+     */
     private XmlElement startingTreeDefinition(
             BeastXState state,
             TreeModel treeModel,
             AbstractModelLikelihood treePrior
+    ) {
+        RootCalibration calibration =
+                state.rootCalibrations.get(treeModel);
+
+        if (calibration == null) {
+            return unscaledStartingTreeDefinition(state, treeModel, treePrior, startingTreeId(treeModel));
+        }
+
+        // rescaledTree keeps the topology of the tree inside it, sets the root to this height
+        // and spaces the other internal nodes between the root and the tips.
+        return XmlElement.element("rescaledTree")
+                .withId(startingTreeId(treeModel))
+                .withAttribute("height", format(startingRootHeight(treeModel, calibration)))
+                .withChild(
+                        unscaledStartingTreeDefinition(
+                                state,
+                                treeModel,
+                                treePrior,
+                                treeId(treeModel) + "_unscaledStartingTree"
+                        )
+                );
+    }
+
+    /**
+     * The middle of the part of the calibration above the oldest tip, so that the root is above
+     * every tip and the operators can move it either way.
+     */
+    private static double startingRootHeight(TreeModel treeModel, RootCalibration calibration) {
+        double oldestTipAge =
+                oldestTipAge(treeModel);
+
+        if (calibration.upper() <= oldestTipAge) {
+            throw new IllegalArgumentException(
+                    "The root age calibration [" + format(calibration.lower()) + ", "
+                            + format(calibration.upper()) + "] of tree " + treeId(treeModel)
+                            + " is not above its oldest tip, of age " + format(oldestTipAge) + "."
+            );
+        }
+
+        return (Math.max(calibration.lower(), oldestTipAge) + calibration.upper()) / 2.0;
+    }
+
+    /** Tip dates are ages before the youngest tip (see taxonDefinition). */
+    private static double oldestTipAge(TreeModel treeModel) {
+        double oldest =
+                0.0;
+
+        for (int i = 0; i < treeModel.getTaxonCount(); i++) {
+            Date date =
+                    treeModel.getTaxon(i).getDate();
+
+            if (date != null) {
+                oldest =
+                        Math.max(oldest, date.getTimeValue());
+            }
+        }
+
+        return oldest;
+    }
+
+    private XmlElement unscaledStartingTreeDefinition(
+            BeastXState state,
+            TreeModel treeModel,
+            AbstractModelLikelihood treePrior,
+            String id
     ) {
         StartingTreeSpec startingTreeSpec =
                 state.startingTreeSpecs.getOrDefault(
@@ -135,14 +205,14 @@ public class TreeModelXmlBuilder {
                 );
             }
 
-            return coalescentSimulatorDefinition(treeModel, coalescentLikelihood);
+            return coalescentSimulatorDefinition(treeModel, coalescentLikelihood, id);
         }
 
         boolean hasDatedTips =
                 hasDatedTips(treeModel);
 
         return XmlElement.element("newick")
-                .withId(startingTreeId(treeModel))
+                .withId(id)
                 .withAttribute("units", "years")
                 .withAttribute("usingDates", Boolean.toString(hasDatedTips))
                 .withAttribute("usingHeights", "false")
@@ -151,10 +221,11 @@ public class TreeModelXmlBuilder {
 
     private XmlElement coalescentSimulatorDefinition(
             TreeModel treeModel,
-            CoalescentLikelihood coalescentLikelihood
+            CoalescentLikelihood coalescentLikelihood,
+            String id
     ) {
         return XmlElement.element("coalescentSimulator")
-                .withId(startingTreeId(treeModel))
+                .withId(id)
                 .withChild(taxaContainer(treeModel))
                 .withChild(
                         XmlElement.ref(
@@ -226,6 +297,11 @@ public class TreeModelXmlBuilder {
             TreeModel treeModel,
             AbstractModelLikelihood treePrior
     ) {
+        // A fixed tree (no prior) keeps its own newick; see addFixedTreeDefinitions.
+        if (treePrior != null && state.rootCalibrations.containsKey(treeModel)) {
+            return "rescaledTree";
+        }
+
         StartingTreeSpec startingTreeSpec =
                 state.startingTreeSpecs.getOrDefault(
                         treeModel,

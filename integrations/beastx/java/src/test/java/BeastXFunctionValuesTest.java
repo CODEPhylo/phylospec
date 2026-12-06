@@ -1,3 +1,4 @@
+import dr.evomodel.tree.TMRCAStatistic;
 import dr.evomodel.tree.TreeModel;
 import dr.inference.model.Likelihood;
 import dr.inference.model.Parameter;
@@ -18,6 +19,7 @@ import org.phylospec.types.RealScalar;
 import org.phylospec.types.RealVector;
 import tiles.BeastXCoreTileLibrary;
 import tiling.BeastXState;
+import tiling.params.BeastXStatisticRealScalar;
 import tiling.runner.RunMode;
 import tiling.runner.RunnerOptions;
 import tiling.runner.XmlRunnerOptions;
@@ -31,6 +33,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -140,6 +143,27 @@ public class BeastXFunctionValuesTest {
 
         tree.setNodeHeight(tree.getRoot(), 2.0 * height);
         assertEquals(2.0 * height, rootAge.getStatisticValue(0), 1e-12);
+    }
+
+    /** A copy of the starting root age would stay fixed while the tree is sampled. */
+    @Test
+    public void calibratedRootAgeFollowsTheTree() {
+        Object value = lastValue("""
+                Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+                Taxa taxa = taxa(data)
+                Tree tree ~ Yule(birthRate=2.0, taxa=taxa)
+                Age root = rootAge(tree=tree) observed between [3.0, 8.0]
+                """);
+
+        BeastXStatisticRealScalar<?> rootAge = assertInstanceOf(BeastXStatisticRealScalar.class, value);
+        assertTrue(rootAge.isSampled());
+        TreeModel tree = (TreeModel) ((TMRCAStatistic) rootAge.getStatistic()).getTree();
+
+        double height = tree.getNodeHeight(tree.getRoot());
+        assertEquals(height, rootAge.get(), 1e-12);
+
+        tree.setNodeHeight(tree.getRoot(), 2.0 * height);
+        assertEquals(2.0 * height, rootAge.get(), 1e-12);
     }
 
     /**
