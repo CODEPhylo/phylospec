@@ -93,7 +93,9 @@ public class BeastXXmlTreePriorPhyloCTMCTest {
         XmlTestSupport.assertXmlContains(xml, "<uniformDistributionModel id=\"rootCalibration_distribution\"");
         XmlTestSupport.assertXmlContains(xml, "<tmrcaStatistic idref=\"rootAge\"/>");
         XmlTestSupport.assertXmlContains(xml, "<yuleModel id=\"tree_prior_model\"");
-        XmlTestSupport.assertXmlContains(xml, "<newick id=\"tree_startingTree\"");
+        // The starting tree's root is moved to the middle of the calibration [3, 8].
+        XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"5.5\">");
+        XmlTestSupport.assertXmlContains(xml, "<newick id=\"tree_unscaledStartingTree\"");
         XmlTestSupport.assertXmlDoesNotContain(xml, "<coalescentSimulator id=\"tree_startingTree\"");
         XmlTestSupport.assertXmlContains(xml, "<treeLikelihood id=\"alignment_likelihood\"");
         XmlTestSupport.assertXmlContains(xml, "<siteModel idref=\"alignment_likelihood_siteRateModel\"/>");

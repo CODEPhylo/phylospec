@@ -10,6 +10,7 @@ import dr.inference.model.Likelihood;
 import dr.inference.model.Parameter;
 import dr.inference.model.Statistic;
 import org.phylospec.tiling.TypeToken;
+import tiling.model.RootCalibration;
 import tiling.model.StartingTreeSpec;
 import tiling.params.BeastXParam;
 import tiling.xml.XmlPlan;
@@ -66,6 +67,9 @@ public class BeastXState {
      */
     public final Map<TreeModel, Parameter> sampledRootAges;
     public final List<AbstractDistributionLikelihood> calibrationPriorDistributions;
+
+    /** Root-age calibrations by tree: the starting tree's root is placed inside them. */
+    public final Map<TreeModel, RootCalibration> rootCalibrations;
     public final List<Likelihood> likelihoodDistributions;
 
     // Clock models associated with each tree.
@@ -109,6 +113,7 @@ public class BeastXState {
         this.rootConditionedTrees = Collections.newSetFromMap(new IdentityHashMap<>());
         this.sampledRootAges = new IdentityHashMap<>();
         this.calibrationPriorDistributions = new ArrayList<>();
+        this.rootCalibrations = new IdentityHashMap<>();
         this.likelihoodDistributions = new ArrayList<>();
         this.treeClockRateParameters = new HashMap<>();
         this.treeStrictClockRateParameters = new HashMap<>();
@@ -276,6 +281,11 @@ public class BeastXState {
     ) {
         likelihood.setId(this.getAvailableID(id));
         this.calibrationPriorDistributions.add(likelihood);
+    }
+
+    /** Records a root-age calibration; several calibrations of one root keep their overlap. */
+    public void addRootCalibration(TreeModel treeModel, RootCalibration calibration) {
+        this.rootCalibrations.merge(treeModel, calibration, RootCalibration::intersect);
     }
 
     // Adds a data likelihood component to the model.
