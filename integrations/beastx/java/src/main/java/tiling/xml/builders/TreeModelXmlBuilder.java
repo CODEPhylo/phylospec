@@ -10,11 +10,12 @@ import dr.evomodel.coalescent.demographicmodel.PiecewisePopulationModel;
 import dr.evomodel.tree.TreeModel;
 import dr.inference.model.AbstractModelLikelihood;
 import tiling.BeastXState;
-import tiling.model.RootCalibration;
+import tiling.model.AgeCalibration;
 import tiling.model.StartingTreeSpec;
 import tiling.xml.XmlElement;
 import tiling.xml.XmlPlan;
 
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -119,16 +120,23 @@ public class TreeModelXmlBuilder {
     }
 
     /**
-     * The starting tree, rescaled into the root calibration if the tree has one: BEAST X starts
-     * from it as it is, and a root outside the calibration makes the initial posterior zero.
+     * The starting tree, rescaled into the tree's calibrations if it has any: BEAST X starts from
+     * it as it is, and a calibrated node outside its calibration makes the initial posterior zero.
      */
     private XmlElement startingTreeDefinition(
             BeastXState state,
             TreeModel treeModel,
             AbstractModelLikelihood treePrior
     ) {
-        RootCalibration calibration =
+        AgeCalibration calibration =
                 state.rootCalibrations.get(treeModel);
+
+        Map<Set<String>, AgeCalibration> cladeCalibrations =
+                state.cladeCalibrations.getOrDefault(treeModel, Map.of());
+
+        if (!cladeCalibrations.isEmpty()) {
+            return cladeCalibratedStartingTreeDefinition(treeModel, calibration, cladeCalibrations);
+        }
 
         if (calibration == null) {
             return unscaledStartingTreeDefinition(state, treeModel, treePrior, startingTreeId(treeModel));
@@ -150,10 +158,58 @@ public class TreeModelXmlBuilder {
     }
 
     /**
+     * The starting tree of a tree with calibrated clades. The default topology need not have the
+     * clades monophyletic, which rescaledTree requires to set their heights, so it is replaced by
+     * one that has (see CalibratedStartingTree).
+     */
+    private static XmlElement cladeCalibratedStartingTreeDefinition(
+            TreeModel treeModel,
+            AgeCalibration rootCalibration,
+            Map<Set<String>, AgeCalibration> cladeCalibrations
+    ) {
+        CalibratedStartingTree startingTree =
+                CalibratedStartingTree.of(treeModel, rootCalibration, cladeCalibrations);
+
+        XmlElement rescaledTree =
+                XmlElement.element("rescaledTree")
+                        .withId(startingTreeId(treeModel))
+                        .withAttribute("height", format(startingTree.rootHeight()))
+                        .withChild(
+                                XmlElement.element("newick")
+                                        .withId(treeId(treeModel) + "_unscaledStartingTree")
+                                        .withAttribute("units", "years")
+                                        .withAttribute("usingDates", Boolean.toString(hasDatedTips(treeModel)))
+                                        .withAttribute("usingHeights", "false")
+                                        .withText(ensureTrailingSemicolon(startingTree.newick()))
+                        );
+
+        int index =
+                1;
+
+        for (CalibratedStartingTree.Clade clade : startingTree.clades()) {
+            XmlElement taxa =
+                    XmlElement.element("taxa")
+                            .withId(treeId(treeModel) + "_startingClade" + index++);
+
+            for (String tip : clade.tips()) {
+                taxa = taxa.withChild(XmlElement.ref("taxon", tip));
+            }
+
+            rescaledTree = rescaledTree.withChild(
+                    XmlElement.element("clade")
+                            .withAttribute("height", format(clade.height()))
+                            .withChild(taxa)
+            );
+        }
+
+        return rescaledTree;
+    }
+
+    /**
      * The middle of the part of the calibration above the oldest tip, so that the root is above
      * every tip and the operators can move it either way.
      */
-    private static double startingRootHeight(TreeModel treeModel, RootCalibration calibration) {
+    private static double startingRootHeight(TreeModel treeModel, AgeCalibration calibration) {
         double oldestTipAge =
                 oldestTipAge(treeModel);
 
@@ -298,7 +354,8 @@ public class TreeModelXmlBuilder {
             AbstractModelLikelihood treePrior
     ) {
         // A fixed tree (no prior) keeps its own newick; see addFixedTreeDefinitions.
-        if (treePrior != null && state.rootCalibrations.containsKey(treeModel)) {
+        if (treePrior != null
+                && (state.rootCalibrations.containsKey(treeModel) || state.cladeCalibrations.containsKey(treeModel))) {
             return "rescaledTree";
         }
 

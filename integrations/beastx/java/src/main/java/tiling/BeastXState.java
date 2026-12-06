@@ -10,7 +10,7 @@ import dr.inference.model.Likelihood;
 import dr.inference.model.Parameter;
 import dr.inference.model.Statistic;
 import org.phylospec.tiling.TypeToken;
-import tiling.model.RootCalibration;
+import tiling.model.AgeCalibration;
 import tiling.model.StartingTreeSpec;
 import tiling.params.BeastXParam;
 import tiling.xml.XmlPlan;
@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,7 +70,13 @@ public class BeastXState {
     public final List<AbstractDistributionLikelihood> calibrationPriorDistributions;
 
     /** Root-age calibrations by tree: the starting tree's root is placed inside them. */
-    public final Map<TreeModel, RootCalibration> rootCalibrations;
+    public final Map<TreeModel, AgeCalibration> rootCalibrations;
+
+    /**
+     * Clade-age calibrations by tree, keyed by the names of the clade's tips: the starting tree
+     * makes each clade monophyletic and places its common ancestor inside the calibration.
+     */
+    public final Map<TreeModel, Map<Set<String>, AgeCalibration>> cladeCalibrations;
     public final List<Likelihood> likelihoodDistributions;
 
     // Clock models associated with each tree.
@@ -114,6 +121,7 @@ public class BeastXState {
         this.sampledRootAges = new IdentityHashMap<>();
         this.calibrationPriorDistributions = new ArrayList<>();
         this.rootCalibrations = new IdentityHashMap<>();
+        this.cladeCalibrations = new IdentityHashMap<>();
         this.likelihoodDistributions = new ArrayList<>();
         this.treeClockRateParameters = new HashMap<>();
         this.treeStrictClockRateParameters = new HashMap<>();
@@ -284,8 +292,15 @@ public class BeastXState {
     }
 
     /** Records a root-age calibration; several calibrations of one root keep their overlap. */
-    public void addRootCalibration(TreeModel treeModel, RootCalibration calibration) {
-        this.rootCalibrations.merge(treeModel, calibration, RootCalibration::intersect);
+    public void addRootCalibration(TreeModel treeModel, AgeCalibration calibration) {
+        this.rootCalibrations.merge(treeModel, calibration, AgeCalibration::intersect);
+    }
+
+    /** Records a clade-age calibration; several calibrations of one clade keep their overlap. */
+    public void addCladeCalibration(TreeModel treeModel, Set<String> clade, AgeCalibration calibration) {
+        this.cladeCalibrations
+                .computeIfAbsent(treeModel, tree -> new LinkedHashMap<>())
+                .merge(Set.copyOf(clade), calibration, AgeCalibration::intersect);
     }
 
     // Adds a data likelihood component to the model.
