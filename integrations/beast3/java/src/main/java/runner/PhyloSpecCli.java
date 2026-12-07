@@ -14,21 +14,26 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import javax.xml.parsers.ParserConfigurationException;
+import org.phylospec.Tools;
 import org.phylospec.errors.Error;
 import org.phylospec.tiling.errors.WrappedTileApplicationError;
 import org.xml.sax.SAXException;
 
-/** Command-line entry point for checking scripts, exporting analysis XML and running managed analyses. */
+/** Command-line entry point for validating and checking scripts, exporting XML and running analyses. */
 public final class PhyloSpecCli {
 
     private static final String USAGE = """
-            Usage: phylospec check [options] <model.phylospec>
+            Usage: phylospec validate [--json] [--engine <spec>]... <model.phylospec>
+                   phylospec check [options] <model.phylospec>
                    phylospec export [options] <model.phylospec> --xml <analysis.xml>
                    phylospec run [options] <model.phylospec>
                    phylospec [options] <model.phylospec>  (legacy run)
                    phylospec --help | --version
 
             Commands:
+              validate  Report syntax and type diagnostics using the core component library.
+                        --json writes a machine-readable report. Each --engine accepts a
+                        repository name[@version] or a local JSON specification for support warnings.
               check  Check syntax, static types and mappings for the selected engine; do not run MCMC.
                      A successful check does not validate all data or native initialization.
               export Write and load-check analysis XML for the selected engine without running MCMC.
@@ -74,6 +79,7 @@ public final class PhyloSpecCli {
 
     /** Keeps command errors separate from failures after a valid command has been accepted. */
     static int run(String[] arguments, PrintStream out, PrintStream err) {
+        if (isValidate(arguments)) return Tools.validate(arguments, out, err);
         Options options;
         try {
             options = Options.parse(arguments);
@@ -104,10 +110,20 @@ public final class PhyloSpecCli {
 
     /** Executes a command without terminating the calling JVM. */
     public static void execute(String[] arguments) throws IOException, ParserConfigurationException, SAXException {
+        if (isValidate(arguments)) {
+            if (Tools.validate(arguments, System.out, System.err) != 0) {
+                throw new IOException("Validation failed. See the diagnostic above.");
+            }
+            return;
+        }
         Options options = Options.parse(arguments);
         if (execute(options, System.out, System.err) != 0) {
             throw new IOException("Could not " + options.action() + ". See the diagnostic above.");
         }
+    }
+
+    private static boolean isValidate(String[] arguments) {
+        return arguments.length > 0 && arguments[0].equals("validate");
     }
 
     private static int execute(Options options, PrintStream out, PrintStream err)

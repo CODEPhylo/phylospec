@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.phylospec.Tools;
 
 public class PhyloSpecCliTest {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -72,6 +73,33 @@ public class PhyloSpecCliTest {
         assertFalse(result.stderr().contains("Exception in thread"), result.stderr());
         assertFalse(result.stderr().contains("Usage:"), result.stderr());
         assertFalse(result.stdout().contains("Please note:"));
+    }
+
+    @Test
+    void validatePreservesCoreToolsOutputAndExitCodes(@TempDir Path directory) throws Exception {
+        assertValidationMatchesTools(0, "validate", "--help");
+        Path model = directory.resolve("model with spaces.phylospec");
+        Files.writeString(model, "Real x ~ Normal(mean=0, sd=1)\n");
+        assertValidationMatchesTools(0, "validate", "--json", model.toString());
+        assertDoesNotThrow(() -> PhyloSpecCli.execute(new String[] {"validate", model.toString()}));
+
+        Files.writeString(model, "Real x ~ UnknownGenerator()\n");
+        assertValidationMatchesTools(1, "validate", model.toString(), "--json");
+        assertValidationMatchesTools(1, "validate", model.toString());
+        assertValidationMatchesTools(2, "validate", "--json");
+        assertValidationMatchesTools(2, "validate", "--json", directory.resolve("missing.phylospec").toString());
+    }
+
+    private static void assertValidationMatchesTools(int expectedExitCode, String... arguments) {
+        ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+        ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+        try (PrintStream out = new PrintStream(stdout, true, StandardCharsets.UTF_8);
+                PrintStream err = new PrintStream(stderr, true, StandardCharsets.UTF_8)) {
+            assertEquals(expectedExitCode, Tools.validate(arguments, out, err));
+        }
+        CliResult expected = new CliResult(
+                expectedExitCode, stdout.toString(StandardCharsets.UTF_8), stderr.toString(StandardCharsets.UTF_8));
+        assertEquals(expected, invoke(arguments));
     }
 
     @Test
@@ -146,6 +174,7 @@ public class PhyloSpecCliTest {
         })) {
             CliResult result = invoke(arguments);
             assertEquals(0, result.exitCode(), result.stderr());
+            assertTrue(result.stdout().contains("phylospec validate"));
             assertTrue(result.stdout().contains("phylospec check"));
             assertTrue(result.stdout().contains("phylospec run"));
             assertTrue(result.stdout().contains("--version"));

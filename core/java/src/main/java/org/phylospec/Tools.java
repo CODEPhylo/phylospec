@@ -90,11 +90,16 @@ public class Tools {
      * fields are null when an error has no known position. Unsupported generators are
      * reported as warnings for the engines passed with {@code --engine}.
      *
+     * @param args command-line arguments, beginning with {@code validate}
      * @return the process exit code: 0 if there are no errors, 1 if there are errors,
      *     and 2 if the arguments are invalid or the file cannot be read
      */
-    static int validate(String[] args, PrintStream out, PrintStream err) {
+    public static int validate(String[] args, PrintStream out, PrintStream err) {
         final String usage = "Usage: validate [--json] [--engine name[@version]]... file.phylospec";
+        if (args.length == 2 && (args[1].equals("--help") || args[1].equals("-h"))) {
+            out.println(usage);
+            return 0;
+        }
 
         boolean json = false;
         String file = null;

@@ -275,6 +275,29 @@ nonterminal or become `unconfirmed`; this does not establish that the process is
 still running. Failed/cancelled runs preserve partial files. Confirm success using
 both `"status" : "succeeded"` and `"completionConfirmed" : true`.
 
+## Validate a script
+
+`validate` checks syntax and types with the core component library. Use the text
+report when editing a model, or request JSON for a script or agent.
+
+```sh
+phylospec validate model.phylospec
+phylospec validate --json model.phylospec
+```
+
+Both forms use the tools JAR's validator. The JSON report includes error and
+warning counts, diagnostic locations, messages and available hints. The command
+exits with `0` when there are no errors (warnings are allowed), `1` for
+validation errors and `2` for a usage or file-reading error.
+
+To check support against an engine specification, add `--engine name[@version]`
+or `--engine path/to/spec.json`. The name is looked up in the central
+repository. A local JSON specification works offline. For a model that must
+work on every target, validate each specification separately. Repeating
+`--engine` pools the available implementations for each call. To check the actual
+mappings in an installed backend, use `phylospec check --engine beast3` or
+`phylospec check --engine beastx` with the model file.
+
 ## Paths and command options
 
 Put a script wherever convenient. Relative input filenames resolve from the

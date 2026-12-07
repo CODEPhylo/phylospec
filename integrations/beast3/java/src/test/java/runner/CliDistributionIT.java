@@ -138,6 +138,25 @@ class CliDistributionIT {
     }
 
     @Test
+    void packagedValidateReportsWarningsFromALocalEngineSpecification() throws Exception {
+        Path engine = workingDirectory.resolve("offline engine.json");
+        Files.writeString(engine, """
+                {"name":"offline","engineVersion":"1.0.0","generators":[]}
+                """);
+        Path model = installation.resolve("examples/normal.phylospec");
+        Result result = launch("validate", "--json", "--engine", engine.getFileName().toString(), model.toString());
+
+        assertEquals(0, result.exitCode(), result.details());
+        JsonNode report = JSON.readTree(result.stdout());
+        assertTrue(report.get("valid").asBoolean(), result.details());
+        assertEquals("offline@1.0.0", report.get("engines").get(0).asText());
+        assertEquals(1, report.get("warningCount").asInt());
+        JsonNode diagnostic = report.get("diagnostics").get(0);
+        assertEquals("warning", diagnostic.get("severity").asText());
+        assertTrue(diagnostic.get("message").asText().contains("Normal"), result.details());
+    }
+
+    @Test
     void packagedHkyYuleChecksBothEngines() throws Exception {
         String script = installation.resolve("examples/hky-yule.phylospec").toString();
         List<Path> before = fileNames(installation);
