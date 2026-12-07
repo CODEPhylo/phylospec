@@ -15,11 +15,11 @@ import tiling.BeastXState;
 import tiling.WiredInputs;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 public class ListVectorTile extends AstNodeTile<List<Object>, Expr.Array, BeastXState> {
@@ -69,48 +69,34 @@ public class ListVectorTile extends AstNodeTile<List<Object>, Expr.Array, BeastX
             );
         }
 
-        List<Set<Tile<?, BeastXState>>> allPossibleInputTiles =
-                new ArrayList<>();
-
-        for (Expr element : array.elements) {
-            Set<Tile<?, BeastXState>> elementTiles =
-                    allInputTiles.get(element);
-
-            allPossibleInputTiles.add(elementTiles);
-        }
-
         Set<Tile<?, BeastXState>> vectorTiles =
                 new HashSet<>();
 
-        Utils.visitCombinations(
-                allPossibleInputTiles,
-                inputTiles -> {
-                    TypeToken<?> firstToken =
-                            inputTiles.get(0).getTypeToken();
+        // All elements of a vector must have the same type. Grouping the element tiles by type
+        // before combining them keeps the number of combinations small: each literal has several
+        // tiles of different types, so the unfiltered product grows exponentially with the length.
+        for (List<Set<Tile<?, BeastXState>>> elementTiles : elementTilesByCommonType(array, allInputTiles).values()) {
+            Utils.visitCombinations(
+                    elementTiles,
+                    inputTiles -> {
+                        Tile<?, BeastXState> tile =
+                                new ListVectorTile(inputTiles);
 
-                    if (inputTiles.stream().anyMatch(
-                            tile -> !Objects.equals(tile.getTypeToken(), firstToken)
-                    )) {
-                        return;
+                        tile.setRootNode(node);
+
+                        int totalWeight =
+                                inputTiles.stream()
+                                        .mapToInt(Tile::getWeight)
+                                        .sum();
+
+                        tile.setWeight(
+                                totalWeight + this.getPriority().getWeight()
+                        );
+
+                        vectorTiles.add(tile);
                     }
-
-                    Tile<?, BeastXState> tile =
-                            new ListVectorTile(inputTiles);
-
-                    tile.setRootNode(node);
-
-                    int totalWeight =
-                            inputTiles.stream()
-                                    .mapToInt(Tile::getWeight)
-                                    .sum();
-
-                    tile.setWeight(
-                            totalWeight + this.getPriority().getWeight()
-                    );
-
-                    vectorTiles.add(tile);
-                }
-        );
+            );
+        }
 
         if (vectorTiles.isEmpty()) {
             throw new FailedTilingAttempt.Rejected(
@@ -119,6 +105,45 @@ public class ListVectorTile extends AstNodeTile<List<Object>, Expr.Array, BeastX
         }
 
         return vectorTiles;
+    }
+
+    /**
+     * For each type that every element can have, the tiles of each element with that type, in
+     * element order.
+     */
+    private static Map<TypeToken<?>, List<Set<Tile<?, BeastXState>>>> elementTilesByCommonType(
+            Expr.Array array,
+            Map<AstNode, Set<Tile<?, BeastXState>>> allInputTiles
+    ) {
+        Map<TypeToken<?>, List<Set<Tile<?, BeastXState>>>> tilesByType =
+                null;
+
+        for (Expr element : array.elements) {
+            Map<TypeToken<?>, Set<Tile<?, BeastXState>>> elementTilesByType =
+                    new HashMap<>();
+
+            for (Tile<?, BeastXState> tile : allInputTiles.get(element)) {
+                elementTilesByType
+                        .computeIfAbsent(tile.getTypeToken(), type -> new HashSet<>())
+                        .add(tile);
+            }
+
+            if (tilesByType == null) {
+                tilesByType = new HashMap<>();
+
+                for (TypeToken<?> type : elementTilesByType.keySet()) {
+                    tilesByType.put(type, new ArrayList<>());
+                }
+            }
+
+            tilesByType.keySet().retainAll(elementTilesByType.keySet());
+
+            for (Map.Entry<TypeToken<?>, List<Set<Tile<?, BeastXState>>>> entry : tilesByType.entrySet()) {
+                entry.getValue().add(elementTilesByType.get(entry.getKey()));
+            }
+        }
+
+        return tilesByType;
     }
 
     @Override
