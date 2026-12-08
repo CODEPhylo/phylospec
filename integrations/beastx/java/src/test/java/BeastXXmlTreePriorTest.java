@@ -4,11 +4,14 @@ import dr.inference.model.Parameter;
 import org.junit.jupiter.api.Test;
 import tiling.BeastXModel;
 import tiling.BeastXState;
+import tiling.xml.StateXmlGenerator;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -576,6 +579,58 @@ public class BeastXXmlTreePriorTest {
 
         XmlTestSupport.assertXmlContains(xml, "<rescaledTree id=\"tree_startingTree\" height=\"60.0\">");
         XmlTestSupport.assertXmlContains(xml, "<coalescentSimulator id=\"tree_unscaledStartingTree\">");
+    }
+
+    /**
+     * The tree simulated for a coalescent prior numbers its tips in a random order. The XML must
+     * list the taxa in the given order instead, so that exporting the same script twice gives the
+     * same XML.
+     */
+    @Test
+    public void coalescentXmlListsTheTaxaInTheGivenOrder() throws Exception {
+        List<String> names =
+                List.of("h", "c", "a", "f", "b", "g", "e", "d");
+
+        String taxa =
+                names.stream()
+                        .map(name -> "taxon(name=\"" + name + "\")")
+                        .collect(Collectors.joining(", ", "Taxa taxa = [", "]\n"));
+
+        for (String populationSize : List.of(
+                "1.5",
+                "exponentialPopulationFunction(populationSize=1.5, growthRate=0.5)")) {
+            String source =
+                    taxa + """
+                    Tree tree ~ Coalescent(populationSize=%s, taxa=taxa)
+
+                    mcmc {
+                        Integer chainLength = 5
+                        Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                    }
+                    """.formatted(
+                            populationSize,
+                            XmlTestSupport.unixPath(XmlTestSupport.logPath("coalescentTaxonOrder"))
+                    );
+
+            String xml =
+                    new StateXmlGenerator().toXml(XmlTestSupport.buildModel("coalescentTaxonOrder", source));
+
+            String startingTaxa =
+                    xml.substring(xml.indexOf("<taxa id=\"tree_startingTaxa\">"));
+
+            assertInGivenOrder(names, xml, name -> "<taxon id=\"" + name + "\">");
+            assertInGivenOrder(names, startingTaxa, name -> "<taxon idref=\"" + name + "\"/>");
+        }
+    }
+
+    private static void assertInGivenOrder(List<String> names, String xml, Function<String, String> element) {
+        List<Integer> positions =
+                names.stream()
+                        .map(name -> xml.indexOf(element.apply(name)))
+                        .toList();
+
+        assertTrue(positions.stream().allMatch(position -> position >= 0), xml);
+        assertEquals(positions.stream().sorted().toList(), positions, xml);
     }
 
     /** With dated tips, the root starts in the middle of the part of the calibration above the oldest tip (age 3). */
