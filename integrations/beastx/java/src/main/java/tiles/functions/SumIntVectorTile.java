@@ -16,8 +16,8 @@ import java.util.Set;
 /**
  * {@code sum(Vector<Integer>)}: the sum of a fixed integer vector.
  *
- * <p>BEAST X samples integer vectors only through indexed statements, which do not produce an
- * integer vector, so only fixed vectors are accepted and the sum is computed once.</p>
+ * <p>The sum is computed once. Sampled integer vectors are summed by
+ * {@link SumSampledIntVectorTile}.</p>
  */
 public class SumIntVectorTile extends GeneratorTile<IntScalar<Int>, BeastXState> {
 

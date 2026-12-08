@@ -130,6 +130,65 @@ public class BeastXFunctionValuesTest {
     }
 
     @Test
+    public void sumOfSampledIntegerVectorFollowsChanges() throws Exception {
+        BeastXState state = new PhyloSpecRunner("""
+                Vector<NonNegativeInteger> c ~ IID(base=Poisson(rate=1.5), num=3)
+                Integer s = sum(vector=c)
+                """).buildState("test");
+
+        Parameter c = state.stateNodesByPhyloSpecName.get("c");
+        Statistic s = state.calculationNodesByPhyloSpecName.get("s");
+
+        c.setParameterValue(0, 2.0);
+        c.setParameterValue(1, 3.0);
+        c.setParameterValue(2, 5.0);
+        assertEquals(10.0, s.getStatisticValue(0), 1e-12);
+
+        c.setParameterValue(2, 0.0);
+        assertEquals(5.0, s.getStatisticValue(0), 1e-12);
+    }
+
+    @Test
+    public void sumOfSampledIntegerVectorIsLoggedInMemoryAndFromXml() throws Exception {
+        for (boolean viaXml : new boolean[]{false, true}) {
+            String runName = "integerSum" + (viaXml ? "Xml" : "InMemory");
+            Path logPath = XmlTestSupport.logPath(runName);
+            XmlTestSupport.prepare(logPath);
+
+            PhyloSpecRunner runner = new PhyloSpecRunner("""
+                    Vector<NonNegativeInteger> c ~ IID(base=Poisson(rate=1.5), num=3)
+                    Integer s = sum(vector=c)
+
+                    mcmc {
+                        Integer chainLength = 20000
+                        Integer randomSeed = 7
+                        Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[c, s])
+                    }
+                    """.formatted(XmlTestSupport.unixPath(logPath)));
+
+            if (viaXml) {
+                Path xmlPath = XmlTestSupport.xmlPath(runName);
+                XmlTestSupport.prepare(xmlPath);
+                runner.executeXmlRun(XmlRunnerOptions.builder(runName, xmlPath).build());
+            } else {
+                runner.run(RunnerOptions.builder(runName).mode(RunMode.EXECUTE_MCMC).build());
+            }
+
+            List<Double> c1 = XmlTestSupport.readColumn(logPath, "c1");
+            List<Double> c2 = XmlTestSupport.readColumn(logPath, "c2");
+            List<Double> c3 = XmlTestSupport.readColumn(logPath, "c3");
+            List<Double> s = XmlTestSupport.readColumn(logPath, "s");
+
+            // The vector must move, or the check would only see the starting values.
+            assertTrue(new HashSet<>(s).size() > 3, runName + ": s did not move");
+
+            for (int row = 0; row < s.size(); row++) {
+                assertEquals(c1.get(row) + c2.get(row) + c3.get(row), s.get(row), 1e-9, runName + ", row " + row);
+            }
+        }
+    }
+
+    @Test
     public void rootAgeFollowsTheTree() throws Exception {
         BeastXState state = new PhyloSpecRunner("""
                 Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
