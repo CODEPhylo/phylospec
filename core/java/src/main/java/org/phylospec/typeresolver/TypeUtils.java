@@ -3,7 +3,6 @@ package org.phylospec.typeresolver;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.phylospec.Utils;
 import org.phylospec.components.*;
 
 public class TypeUtils {
@@ -174,24 +173,32 @@ public class TypeUtils {
     /**
      * Returns a set containing the lowest cover for every possible combinations
      * of types in {@code typeSets}.
-     * This function build every combination by taking one type out of every set in
-     * {@code typeSets}. Then, for every such combination, the lowest cover type is
-     * determined. Then the set of all lowest covers is returned.
+     * A combination takes one type out of every set in {@code typeSets}. For every such
+     * combination, the lowest cover type is determined. Then the set of all lowest covers is
+     * returned.
      */
     static ResolvedTypeSet getLowestCoverTypeSet(List<ResolvedTypeSet> typeSets, ComponentResolver componentResolver) {
         if (typeSets.isEmpty()) return ResolvedTypeSet.empty();
 
-        // we first remove duplicate type sets as this can quickly turn into a combinatorial
-        // explosion
+        // we first remove duplicate type sets, as they do not change the lowest covers
         typeSets = typeSets.stream().distinct().collect(Collectors.toList());
 
-        Set<List<ResolvedType>> possibleElementTypeCombinations = new HashSet<>();
-        Utils.visitCombinations(typeSets, possibleElementTypeCombinations::add);
-
-        ResolvedTypeSet lcTypeSet = new ResolvedTypeSet();
-        for (List<ResolvedType> combination : possibleElementTypeCombinations) {
-            ResolvedType lowestCover = getLowestCover(combination, componentResolver);
-            if (lowestCover != null) lcTypeSet.add(lowestCover);
+        // The lowest cover of a combination is folded from left to right (see getLowestCover).
+        // Instead of building every combination, whose number grows exponentially with the
+        // number of type sets, we fold all combinations together and keep only the distinct
+        // partial covers after each type set. Structurally equal partial covers lead to the same
+        // covers, and ResolvedTypeSet keeps the properties they agree on, as it does for the
+        // final covers.
+        ResolvedTypeSet lcTypeSet = ResolvedTypeSet.copyOf(typeSets.getFirst());
+        for (ResolvedTypeSet typeSet : typeSets.subList(1, typeSets.size())) {
+            ResolvedTypeSet nextLcTypeSet = new ResolvedTypeSet();
+            for (ResolvedType partialCover : lcTypeSet) {
+                for (ResolvedType type : typeSet) {
+                    ResolvedType lowestCover = getLowestCover(partialCover, type, componentResolver);
+                    if (lowestCover != null) nextLcTypeSet.add(lowestCover);
+                }
+            }
+            lcTypeSet = nextLcTypeSet;
         }
 
         return lcTypeSet;

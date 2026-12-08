@@ -3,8 +3,15 @@ package org.phylospec.typeresolver;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.phylospec.Utils;
+import org.phylospec.ast.Expr;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 
@@ -238,6 +245,55 @@ public class TypeUtilsTest {
                         resolvedTypeNamed("Matrix<Real>", "Matrix", componentResolver),
                         resolvedTypeNamed("Vector<Vector<PositiveReal>>", "Vector", componentResolver),
                         componentResolver));
+    }
+
+    @Test
+    public void testGetLowestCoverTypeSetOfManyDistinctLiterals() throws IOException {
+        ComponentResolver componentResolver = buildComponentResolver();
+        TypeResolver typeResolver = new TypeResolver(componentResolver);
+
+        // 40 distinct numbers in (0, 1], each a Probability or a PositiveReal. Their values
+        // differ, so the type sets are not duplicates, and there are 2^40 combinations.
+        List<ResolvedTypeSet> typeSets = IntStream.rangeClosed(1, 40)
+                .mapToObj(i -> typeResolver.visitLiteral(new Expr.Literal(i / 40.0)))
+                .toList();
+
+        ResolvedTypeSet lowestCovers = assertTimeoutPreemptively(
+                Duration.ofSeconds(5), () -> TypeUtils.getLowestCoverTypeSet(typeSets, componentResolver));
+
+        assertEquals(
+                Set.of("Probability", "PositiveReal", "NonNegativeReal"),
+                lowestCovers.stream().map(ResolvedType::getUnqualifiedName).collect(Collectors.toSet()));
+    }
+
+    @Test
+    public void testGetLowestCoverTypeSetMatchesEveryCombination() throws IOException {
+        ComponentResolver componentResolver = buildComponentResolver();
+        TypeResolver typeResolver = new TypeResolver(componentResolver);
+
+        // integer and real literals, with a repeated value, give overlapping type sets
+        List<ResolvedTypeSet> typeSets = Stream.<Object>of(0.5, 2.0, 0.5, 1, 0, 3, 0.25)
+                .map(value -> typeResolver.visitLiteral(new Expr.Literal(value)))
+                .toList();
+
+        ResolvedTypeSet expected = getLowestCoverOfEveryCombination(typeSets, componentResolver);
+        ResolvedTypeSet actual = TypeUtils.getLowestCoverTypeSet(typeSets, componentResolver);
+
+        assertFalse(expected.isEmpty());
+        assertEquals(expected, actual);
+    }
+
+    /** Builds every combination of one type per type set and collects their lowest covers. */
+    private static ResolvedTypeSet getLowestCoverOfEveryCombination(
+            List<ResolvedTypeSet> typeSets, ComponentResolver componentResolver) {
+        List<ResolvedTypeSet> distinctTypeSets = typeSets.stream().distinct().toList();
+
+        ResolvedTypeSet lowestCovers = new ResolvedTypeSet();
+        Utils.visitCombinations(distinctTypeSets, combination -> {
+            ResolvedType lowestCover = TypeUtils.getLowestCover(combination, componentResolver);
+            if (lowestCover != null) lowestCovers.add(lowestCover);
+        });
+        return lowestCovers;
     }
 
     private static ResolvedType resolvedTypeNamed(
