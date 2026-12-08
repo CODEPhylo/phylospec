@@ -80,6 +80,7 @@ import tiles.functions.NumRowsTile;
 import tiles.functions.NumColsTile;
 import tiles.functions.SumIntVectorTile;
 import tiles.functions.SumRealVectorTile;
+import tiles.functions.SumSampledIntVectorTile;
 
 import tiles.branchmodels.DrawnBranchRatesTile;
 import tiles.branchmodels.StrictClockTile;
@@ -236,6 +237,7 @@ public class BeastXCoreTileLibrary extends TileLibrary<BeastXState> {
         tiles.add(new TreeTaxaTile());
         tiles.add(new SumRealVectorTile());
         tiles.add(new SumIntVectorTile());
+        tiles.add(new SumSampledIntVectorTile());
 
         // BEAST X MCMC configuration
         tiles.add(new ChainLengthTile());
