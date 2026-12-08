@@ -25,6 +25,9 @@ public final class BeastXRunTool {
             if (args.length == 4) failure.printStackTrace(System.err);
             System.exit(1);
         }
+        // A likelihood with several partitions leaves its non-daemon thread pool running. BEAST X's
+        // own launcher also exits explicitly.
+        System.exit(0);
     }
 
     private static void execute(Path script, Path runDir, String runName) throws Exception {

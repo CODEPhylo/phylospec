@@ -299,6 +299,45 @@ class CliDistributionIT {
         assertFalse(record.has("mcmcStartedAt"), "A rejected output path must prevent native MCMC from starting");
     }
 
+    @Test
+    void packagedBeastXExportAndRunExitWithSeveralPartitions() throws Exception {
+        // A BEAST X likelihood with several partitions starts a thread pool that it never shuts
+        // down. launch fails if the process has not exited within its timeout.
+        Path directory =
+                Files.createDirectories(temporary.resolve("partitions/data")).getParent();
+        Files.copy(
+                installation.resolve("examples/data/primate-mtDNA.nex"), directory.resolve("data/primate-mtDNA.nex"));
+        Path source = directory.resolve("partitions.phylospec");
+        Files.writeString(source, """
+                Alignment data = fromNexus("data/primate-mtDNA.nex")
+                Alignment first = subset(alignment=data, start=1, end=449)
+                Alignment second = subset(alignment=data, start=450, end=898)
+                Tree tree = fromNewick(newickString="(((((Homo_sapiens:0.1,Pan:0.1):0.1,Gorilla:0.2):0.1,(Pongo:0.15,Hylobates:0.15):0.15):0.3,(((Macaca_fuscata:0.1,M._mulatta:0.1):0.1,(M._fascicularis:0.1,M._sylvanus:0.1):0.1):0.2,Saimiri_sciureus:0.4):0.2):0.4,(Tarsius_syrichta:0.5,Lemur_catta:0.5):0.5);")
+                PositiveReal clockRate ~ LogNormal(logMean=-1.0, logSd=1.0)
+                Vector<Rate> branchRates ~ StrictClock(clockRate=clockRate, tree=tree)
+                Alignment alignment1 ~ PhyloCTMC(tree=tree, qMatrix=jc69(), branchRates=branchRates) observed as first
+                Alignment alignment2 ~ PhyloCTMC(tree=tree, qMatrix=jc69(), branchRates=branchRates) observed as second
+                mcmc {
+                    Integer chainLength = 30
+                    Integer randomSeed = 12345
+                    String outputPrefix = "partitions"
+                }
+                """);
+
+        Path xml = workingDirectory.resolve("partitions.xml");
+        Result export =
+                launch(beastXEnvironment(), "export", "--engine", "beastx", source.toString(), "--xml", xml.toString());
+        assertEquals(0, export.exitCode(), export.details());
+        assertTrue(Files.isRegularFile(xml), export.details());
+
+        Path run = workingDirectory.resolve("partitions run");
+        Result result =
+                launch(beastXEnvironment(), "run", "--engine", "beastx", source.toString(), "--out", run.toString());
+        assertEquals(0, result.exitCode(), result.details());
+        JsonNode record = JSON.readTree(run.resolve("run.json").toFile());
+        assertEquals("succeeded", record.path("status").asText(), record.toPrettyString());
+    }
+
     private static List<String> beastXTraceSamples(Path trace) throws Exception {
         return Files.readAllLines(trace).stream()
                 .map(String::strip)

@@ -69,7 +69,9 @@ public final class PhyloSpecCli {
 
     public static void main(String[] arguments) {
         int exitCode = run(arguments, System.out, System.err);
-        if (exitCode != 0) System.exit(exitCode);
+        // Exit even on success: engines may leave non-daemon threads behind, such as the thread
+        // pool of a BEAST X likelihood with several partitions, which would keep the JVM alive.
+        System.exit(exitCode);
     }
 
     /** Keeps command errors separate from failures after a valid command has been accepted. */
