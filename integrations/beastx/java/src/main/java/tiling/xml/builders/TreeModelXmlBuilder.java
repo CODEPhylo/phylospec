@@ -2,6 +2,7 @@ package tiling.xml.builders;
 
 import dr.evolution.util.Date;
 import dr.evolution.util.Taxon;
+import dr.evolution.util.TaxonList;
 import dr.evomodel.coalescent.CoalescentLikelihood;
 import dr.evomodel.coalescent.demographicmodel.ConstantPopulationModel;
 import dr.evomodel.coalescent.demographicmodel.DemographicModel;
@@ -30,7 +31,7 @@ public class TreeModelXmlBuilder {
             AbstractModelLikelihood treePrior,
             Set<String> emittedTaxonIds
     ) {
-        addTaxonDefinitions(plan, treeModel, emittedTaxonIds);
+        addTaxonDefinitions(plan, state, treeModel, emittedTaxonIds);
 
         plan.add(
                 XmlPlan.Section.STARTING_TREES,
@@ -54,7 +55,7 @@ public class TreeModelXmlBuilder {
             TreeModel treeModel,
             Set<String> emittedTaxonIds
     ) {
-        addTaxonDefinitions(plan, treeModel, emittedTaxonIds);
+        addTaxonDefinitions(plan, state, treeModel, emittedTaxonIds);
 
         plan.add(
                 XmlPlan.Section.STARTING_TREES,
@@ -74,12 +75,16 @@ public class TreeModelXmlBuilder {
 
     private void addTaxonDefinitions(
             XmlPlan plan,
+            BeastXState state,
             TreeModel treeModel,
             Set<String> emittedTaxonIds
     ) {
-        for (int i = 0; i < treeModel.getTaxonCount(); i++) {
+        TaxonList taxa =
+                taxaInGivenOrder(state, treeModel);
+
+        for (int i = 0; i < taxa.getTaxonCount(); i++) {
             Taxon taxon =
-                    treeModel.getTaxon(i);
+                    taxa.getTaxon(i);
 
             String taxonId =
                     taxon.getId();
@@ -261,7 +266,7 @@ public class TreeModelXmlBuilder {
                 );
             }
 
-            return coalescentSimulatorDefinition(treeModel, coalescentLikelihood, id);
+            return coalescentSimulatorDefinition(startingTreeSpec.taxa(), treeModel, coalescentLikelihood, id);
         }
 
         boolean hasDatedTips =
@@ -276,13 +281,14 @@ public class TreeModelXmlBuilder {
     }
 
     private XmlElement coalescentSimulatorDefinition(
+            TaxonList taxa,
             TreeModel treeModel,
             CoalescentLikelihood coalescentLikelihood,
             String id
     ) {
         return XmlElement.element("coalescentSimulator")
                 .withId(id)
-                .withChild(taxaContainer(treeModel))
+                .withChild(taxaContainer(taxa, treeModel))
                 .withChild(
                         XmlElement.ref(
                                 coalescentModelTag(coalescentLikelihood.getDemoModel()),
@@ -291,20 +297,30 @@ public class TreeModelXmlBuilder {
                 );
     }
 
-    private XmlElement taxaContainer(TreeModel treeModel) {
-        XmlElement taxa =
+    private XmlElement taxaContainer(TaxonList taxa, TreeModel treeModel) {
+        XmlElement container =
                 XmlElement.element("taxa")
                         .withId(treeId(treeModel) + "_startingTaxa");
 
-        for (int i = 0; i < treeModel.getTaxonCount(); i++) {
-            Taxon taxon =
-                    treeModel.getTaxon(i);
-
-            taxa =
-                    taxa.withChild(XmlElement.ref("taxon", taxon.getId()));
+        for (int i = 0; i < taxa.getTaxonCount(); i++) {
+            container =
+                    container.withChild(XmlElement.ref("taxon", taxa.getTaxon(i).getId()));
         }
 
-        return taxa;
+        return container;
+    }
+
+    /**
+     * The tree's taxa in the order they were given. A simulated starting tree numbers its tips in
+     * a random order, so its spec keeps the given order; other trees number them in a fixed order.
+     */
+    private static TaxonList taxaInGivenOrder(BeastXState state, TreeModel treeModel) {
+        StartingTreeSpec startingTreeSpec =
+                state.startingTreeSpecs.get(treeModel);
+
+        return startingTreeSpec != null && startingTreeSpec.taxa() != null
+                ? startingTreeSpec.taxa()
+                : treeModel;
     }
 
     private XmlElement treeModelDefinition(

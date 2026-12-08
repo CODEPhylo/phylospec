@@ -74,7 +74,7 @@ public class CoalescentTile extends GeneratorTile<
         return new BoundDistribution<>(
                 likelihood,
                 defaultTreeModel,
-                StartingTreeSpec.coalescentSimulator(),
+                StartingTreeSpec.coalescentSimulator(taxa),
                 treeModel -> {
                     // CoalescentLikelihood receives TreeIntervals built from the tree.
                 }

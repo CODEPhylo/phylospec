@@ -45,7 +45,7 @@ public class CoalescentPopulationFunctionTile extends GeneratorTile<
                 this.taxaInput.apply(beastState, indexVariables);
 
         StartingTreeSpec startingTreeSpec =
-                startingTreeSpec(populationSize);
+                startingTreeSpec(populationSize, taxa);
 
         DefaultTreeModel defaultTreeModel =
                 new DefaultTreeModel(
@@ -72,11 +72,11 @@ public class CoalescentPopulationFunctionTile extends GeneratorTile<
         );
     }
 
-    private static StartingTreeSpec startingTreeSpec(DemographicModel demographicModel) {
+    private static StartingTreeSpec startingTreeSpec(DemographicModel demographicModel, Taxa taxa) {
         if (demographicModel instanceof ConstantPopulationModel
                 || demographicModel instanceof ExponentialGrowthModel
                 || demographicModel instanceof PiecewisePopulationModel) {
-            return StartingTreeSpec.coalescentSimulator();
+            return StartingTreeSpec.coalescentSimulator(taxa);
         }
 
         return StartingTreeSpec.fixedNewick();
