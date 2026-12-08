@@ -515,41 +515,17 @@ public class BeastXTreePriorCoverageTest {
     }
 
     /**
-     * BEAST X's FBD model takes birth and death rates, so for (diversificationRate, turnover) they
-     * are derived. With sampled parameters, the XML must write them as expressions: written as
-     * constants they would stay at their starting values. At each value, the density must equal
-     * the model written with the matching speciation and extinction rates.
-     *
-     * <p>Only the XML path is checked: in memory, BEAST X's FBD model needs an origin, which the
-     * FBD tile does not provide yet.</p>
+     * BEAST X's FBD model is conditioned on an origin, not on the number of taxa and the root age
+     * as PhyloSpec defines it, so both overloads are rejected with an explicit error.
      */
-    @Test
-    public void xmlFossilizedBirthDeathRatesFollowSampledDiversificationAndTurnover() throws Exception {
-        ThreeTaxonPrior sampled = fromXml(
-                "FBD diversification and turnover",
-                """
-                PositiveReal r ~ LogNormal(logMean=0.0, logSd=0.3)
-                Rate t ~ LogNormal(logMean=-1.0, logSd=0.3)
-                """,
-                "FossilizedBirthDeath(diversificationRate=r, turnover=t, serialSamplingRate=0.3, taxa=taxa)"
-        );
-
-        for (double[] value : new double[][]{{1.5, 0.2}, {0.6, 0.7}}) {
-            double speciationRate = value[0] / (1.0 - value[1]);
-            double extinctionRate = value[1] * speciationRate;
-            ThreeTaxonPrior direct = fromXml(
-                    "FBD speciation and extinction",
-                    "",
-                    "FossilizedBirthDeath(speciationRate=%s, extinctionRate=%s, serialSamplingRate=0.3, taxa=taxa)"
-                            .formatted(speciationRate, extinctionRate)
-            );
-
-            sampled.set("r", value[0]);
-            sampled.set("t", value[1]);
-
-            assertEquals(direct.logDensity(2.0, 0.7), sampled.logDensity(2.0, 0.7), 1e-9,
-                    "diversificationRate " + value[0] + ", turnover " + value[1]);
-        }
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "FossilizedBirthDeath(speciationRate=1.0, extinctionRate=0.5, serialSamplingRate=0.3, taxa=taxa)",
+            "FossilizedBirthDeath(diversificationRate=0.5, turnover=0.5, serialSamplingRate=0.3, taxa=taxa)"
+    })
+    public void fossilizedBirthDeathIsRejected(String prior) {
+        Exception error = assertThrows(Exception.class, () -> inMemory("", prior));
+        assertTrue(error.getMessage().contains("does not support FossilizedBirthDeath"), error.getMessage());
     }
 
     // population functions

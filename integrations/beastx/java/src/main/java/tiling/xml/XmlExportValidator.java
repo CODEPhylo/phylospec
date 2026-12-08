@@ -7,7 +7,6 @@ import dr.evomodel.coalescent.demographicmodel.DemographicModel;
 import dr.evomodel.coalescent.demographicmodel.ExponentialGrowthModel;
 import dr.evomodel.coalescent.demographicmodel.PiecewisePopulationModel;
 import dr.evomodel.speciation.BirthDeathGernhard08Model;
-import dr.evomodel.speciation.BirthDeathSerialSamplingModel;
 import dr.evomodel.speciation.SpeciationLikelihood;
 import dr.evomodel.speciation.SpeciationModel;
 import dr.inference.distribution.AbstractDistributionLikelihood;
@@ -172,14 +171,11 @@ public class XmlExportValidator {
         SpeciationModel speciationModel =
                 speciationLikelihood.getSpeciationModel();
 
-        if (
-                speciationModel instanceof BirthDeathGernhard08Model
-                        || speciationModel instanceof BirthDeathSerialSamplingModel
-        ) {
+        if (speciationModel instanceof BirthDeathGernhard08Model) {
             return;
         }
 
-        throw unsupported("Only Yule, BirthDeath, and FossilizedBirthDeath speciation tree priors are supported.");
+        throw unsupported("Only Yule and BirthDeath speciation tree priors are supported.");
     }
 
     private void validateCoalescentTreePrior(CoalescentLikelihood coalescentLikelihood) {

@@ -8,7 +8,6 @@ import dr.evomodel.coalescent.demographicmodel.DemographicModel;
 import dr.evomodel.coalescent.demographicmodel.ExponentialGrowthModel;
 import dr.evomodel.coalescent.demographicmodel.PiecewisePopulationModel;
 import dr.evomodel.speciation.BirthDeathGernhard08Model;
-import dr.evomodel.speciation.BirthDeathSerialSamplingModel;
 import dr.evomodel.speciation.SpeciationLikelihood;
 import dr.evomodel.speciation.SpeciationModel;
 import dr.evomodel.tree.TreeModel;
@@ -17,8 +16,6 @@ import dr.inference.model.Parameter;
 import dr.inference.model.Variable;
 import tiling.BeastXState;
 import tiling.params.BeastXBirthMinusDeathRate;
-import tiling.params.BeastXBirthRate;
-import tiling.params.BeastXDeathRate;
 import tiling.params.BeastXRelativeDeathRate;
 import tiling.params.BeastXDerivedScalarParameter;
 import tiling.xml.XmlElement;
@@ -47,11 +44,7 @@ public class TreePriorXmlBuilder {
                 return birthDeathModelDefinition(state, treePrior, birthDeathModel);
             }
 
-            if (speciationModel instanceof BirthDeathSerialSamplingModel fbdModel) {
-                return fossilizedBirthDeathModelDefinition(state, treePrior, fbdModel);
-            }
-
-            throw unsupported("Only Yule, BirthDeath, and FossilizedBirthDeath tree priors are supported.");
+            throw unsupported("Only Yule and BirthDeath tree priors are supported.");
         }
 
         if (treePrior instanceof CoalescentLikelihood) {
@@ -230,61 +223,6 @@ public class TreePriorXmlBuilder {
         return parameterElement(state, "relativeDeathRate", rate, id, rate.getParameterValue(0), 0.0, 1.0);
     }
 
-    /**
-     * For FossilizedBirthDeath(diversificationRate, turnover) with a sampled parameter, writes the
-     * birth rate diversificationRate * (1 + (-1 * turnover)) ^ -1, so the XML follows both parameters.
-     */
-    private XmlElement fossilizedBirthRate(BeastXState state, AbstractModelLikelihood treePrior, Parameter birthRate) {
-        String id = priorId(treePrior) + "_birthRate";
-
-        if (birthRate instanceof BeastXBirthRate derived && dependsOnStateNode(state, derived)) {
-            return XmlElement.element("birthRate")
-                    .withChild(
-                            XmlElement.element("productParameter")
-                                    .withId(id)
-                                    .withChild(rateParameter(state, derived.getDiversificationRate(), id + "_diversificationRate"))
-                                    .withChild(
-                                            XmlElement.element("transformedParameter")
-                                                    .withId(id + "_inverseOneMinusTurnover")
-                                                    .withChild(
-                                                            XmlElement.element("sumParameter")
-                                                                    .withId(id + "_oneMinusTurnover")
-                                                                    .withChild(inlineParameterDefinition(id + "_one", 1.0, null, null))
-                                                                    .withChild(
-                                                                            XmlElement.element("productParameter")
-                                                                                    .withId(id + "_minusTurnover")
-                                                                                    .withChild(inlineParameterDefinition(id + "_minusOne", -1.0, null, null))
-                                                                                    .withChild(rateParameter(state, derived.getTurnover(), id + "_turnover"))
-                                                                    )
-                                                    )
-                                                    .withChild(powerTransform(-1.0))
-                                    )
-                    );
-        }
-
-        return parameterElement(state, "birthRate", birthRate, id, birthRate.getParameterValue(0), 0.0, null);
-    }
-
-    /**
-     * For FossilizedBirthDeath(diversificationRate, turnover) with a sampled parameter, writes the
-     * death rate as the birth rate written just before times the turnover.
-     */
-    private XmlElement fossilizedDeathRate(BeastXState state, AbstractModelLikelihood treePrior, Parameter deathRate) {
-        String id = priorId(treePrior) + "_deathRate";
-
-        if (deathRate instanceof BeastXDeathRate derived && dependsOnStateNode(state, derived)) {
-            return XmlElement.element("deathRate")
-                    .withChild(
-                            XmlElement.element("productParameter")
-                                    .withId(id)
-                                    .withChild(XmlElement.ref("productParameter", priorId(treePrior) + "_birthRate"))
-                                    .withChild(rateParameter(state, derived.getTurnover(), id + "_turnover"))
-                    );
-        }
-
-        return parameterElement(state, "deathRate", deathRate, id, deathRate.getParameterValue(0), 0.0, null);
-    }
-
     private static XmlElement powerTransform(double power) {
         return XmlElement.element("powerTransform")
                 .withAttribute("power", Double.toString(power))
@@ -307,68 +245,6 @@ public class TreePriorXmlBuilder {
             }
         }
         return false;
-    }
-
-    private XmlElement fossilizedBirthDeathModelDefinition(
-            BeastXState state,
-            AbstractModelLikelihood treePrior,
-            BirthDeathSerialSamplingModel fbdModel
-    ) {
-        Parameter birthRate =
-                speciationVariable(fbdModel, 0, "birth rate");
-
-        Parameter deathRate =
-                speciationVariable(fbdModel, 1, "death rate");
-
-        Parameter serialSamplingRate =
-                speciationVariable(fbdModel, 2, "serial sampling rate");
-
-        Parameter samplingProbability =
-                speciationVariable(fbdModel, 3, "sampling probability");
-
-        double origin =
-                fossilizedBirthDeathOrigin(state, treePrior);
-
-        return XmlElement.element("birthDeathSerialSampling")
-                .withId(treePriorModelId(treePrior))
-                .withAttribute("type", "LABELED")
-                .withAttribute("units", "years")
-                .withAttribute("hasFinalSample", "false")
-                .withChild(fossilizedBirthRate(state, treePrior, birthRate))
-                .withChild(fossilizedDeathRate(state, treePrior, deathRate))
-                .withChild(
-                        parameterElement(
-                                state,
-                                "psi",
-                                serialSamplingRate,
-                                priorId(treePrior) + "_psi",
-                                serialSamplingRate.getParameterValue(0),
-                                0.0,
-                                null
-                        )
-                )
-                .withChild(
-                        parameterElement(
-                                state,
-                                "sampleProbability",
-                                samplingProbability,
-                                priorId(treePrior) + "_sampleProbability",
-                                samplingProbability.getParameterValue(0),
-                                0.0,
-                                1.0
-                        )
-                )
-                .withChild(
-                        XmlElement.element("origin")
-                                .withChild(
-                                        inlineParameterDefinition(
-                                                priorId(treePrior) + "_origin",
-                                                origin,
-                                                0.0,
-                                                null
-                                        )
-                                )
-                );
     }
 
     private XmlElement constantPopulationModelDefinition(
@@ -561,11 +437,7 @@ public class TreePriorXmlBuilder {
                     : "birthDeathModel";
         }
 
-        if (speciationModel instanceof BirthDeathSerialSamplingModel) {
-            return "birthDeathSerialSampling";
-        }
-
-        throw unsupported("Only Yule, BirthDeath, and FossilizedBirthDeath tree priors are supported.");
+        throw unsupported("Only Yule and BirthDeath tree priors are supported.");
     }
 
     private String coalescentModelTag(AbstractModelLikelihood treePrior) {
@@ -713,25 +585,6 @@ public class TreePriorXmlBuilder {
         return null;
     }
 
-    private static Parameter speciationVariable(
-            SpeciationModel speciationModel,
-            int variableIndex,
-            String label
-    ) {
-        if (variableIndex >= speciationModel.getVariableCount()) {
-            throw unsupported("Speciation XML export requires a " + label + " parameter.");
-        }
-
-        Variable<?> variable =
-                speciationModel.getVariable(variableIndex);
-
-        if (variable instanceof Parameter parameter) {
-            return parameter;
-        }
-
-        throw unsupported("Speciation XML export requires a " + label + " parameter.");
-    }
-
     private static Parameter constantPopulationVariable(ConstantPopulationModel populationModel) {
         return demographicVariable(populationModel, 0, "population size");
     }
@@ -808,19 +661,6 @@ public class TreePriorXmlBuilder {
 
     private static boolean approximatelyOne(double value) {
         return Math.abs(value - 1.0) < 1.0e-12;
-    }
-
-    private static double fossilizedBirthDeathOrigin(
-            BeastXState state,
-            AbstractModelLikelihood treePrior
-    ) {
-        TreeModel treeModel =
-                treeModelForPrior(state, treePrior);
-
-        double rootHeight =
-                treeModel.getNodeHeight(treeModel.getRoot());
-
-        return rootHeight + Math.max(1.0, rootHeight * 0.25);
     }
 
     /** Conditioned on a fixed or sampled rootAge (see tiles.trees.RootAge). */
