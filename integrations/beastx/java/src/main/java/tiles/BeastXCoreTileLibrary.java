@@ -36,6 +36,7 @@ import tiles.distributions.CauchyTile;
 import tiles.distributions.LogNormalRealSpaceTile;
 import tiles.distributions.PoissonTile;
 import tiles.distributions.DirichletTile;
+import tiles.distributions.ExponentialMarkovChainTile;
 import tiles.distributions.DiscreteUniformTile;
 import tiles.distributions.PhyloCTMCTile;
 import tiles.distributions.OffsetTile;
@@ -267,6 +268,7 @@ public class BeastXCoreTileLibrary extends TileLibrary<BeastXState> {
         tiles.add(new DirichletTile());
         tiles.add(new DirichletTile.Live());
         tiles.add(new MultivariateNormalTile());
+        tiles.add(new ExponentialMarkovChainTile());
         tiles.add(new IIDTile.RealIID());
         tiles.add(new IIDTile.PositiveRealIID());
         tiles.add(new IIDTile.UnitIntervalIID());

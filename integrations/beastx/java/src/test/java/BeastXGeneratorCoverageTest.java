@@ -1,6 +1,7 @@
 import dr.inference.distribution.AbstractDistributionLikelihood;
 import dr.inference.distribution.LogNormalDistributionModel;
 import dr.inference.model.CompoundLikelihood;
+import dr.inference.model.CompoundParameter;
 import dr.inference.model.Likelihood;
 import dr.inference.model.Model;
 import dr.inference.model.Parameter;
@@ -200,6 +201,19 @@ public class BeastXGeneratorCoverageTest {
                                 dirichlet(new double[]{0.2, 0.3, 0.5}, 2.0, 3.0, 4.0)),
                         vectorState(Map.of("x", new double[]{0.2, 0.3, 0.5}, "a", new double[]{0.5, 1.0, 6.0}),
                                 dirichlet(new double[]{0.2, 0.3, 0.5}, 0.5, 1.0, 6.0))),
+                row("ExponentialMarkovChain, fixed initialMean",
+                        "Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=3)",
+                        vectorState(Map.of("x", new double[]{1.5, 0.4, 3.0}), exponentialMarkovChain(2.0, 1.5, 0.4, 3.0)),
+                        vectorState(Map.of("x", new double[]{0.2, 2.5, 1.0}), exponentialMarkovChain(2.0, 0.2, 2.5, 1.0))),
+                row("ExponentialMarkovChain, sampled initialMean",
+                        """
+                        PositiveReal m ~ LogNormal(logMean=0.0, logSd=0.5)
+                        Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=m, numValues=3)
+                        """,
+                        vectorState(Map.of("x", new double[]{1.5, 0.4, 3.0}, "m", new double[]{2.0}),
+                                exponentialMarkovChain(2.0, 1.5, 0.4, 3.0)),
+                        vectorState(Map.of("x", new double[]{1.5, 0.4, 3.0}, "m", new double[]{0.5}),
+                                exponentialMarkovChain(0.5, 1.5, 0.4, 3.0))),
                 row("IID Normal, sampled base mean",
                         """
                         Real m ~ Normal(mean=0.0, sd=1.0)
@@ -435,7 +449,8 @@ public class BeastXGeneratorCoverageTest {
             "Real x ~ Truncated(base=Normal(mean=0.0, sd=1.0), lower=0.0)",
             "Real x ~ Offset(base=Normal(mean=0.0, sd=1.0), offset=1.0)",
             "NonNegativeInteger x ~ Geometric(p=0.3)",
-            "PositiveInteger x ~ Categorical(probabilities=[0.1, 0.2, 0.7])"
+            "PositiveInteger x ~ Categorical(probabilities=[0.1, 0.2, 0.7])",
+            "Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=3)"
     })
     public void rejectedProposalIsRestored(String source) throws Exception {
         BeastXModel model = new PhyloSpecRunner(source).buildModel("restore");
@@ -444,6 +459,18 @@ public class BeastXGeneratorCoverageTest {
         List<Likelihood> priors = parseXmlPriors("restore " + source, source);
         Likelihood posterior = parsedPosterior("restore " + source);
         assertRestored(posterior.getModel(), dataParameter(priors, "x"), source + " (XML)");
+    }
+
+    /** BEAST X has no parameter without values, so an empty chain is rejected instead of written wrongly. */
+    @Test
+    public void emptyExponentialMarkovChainIsRejected() {
+        Exception error = assertThrows(
+                Exception.class,
+                () -> new PhyloSpecRunner("Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=0)")
+                        .buildState("empty chain")
+        );
+
+        assertTrue(error.getMessage().contains("empty ExponentialMarkovChain"), error.getMessage());
     }
 
     /**
@@ -701,6 +728,17 @@ public class BeastXGeneratorCoverageTest {
         return logDensity + Gamma.logGamma(sum);
     }
 
+    /** x[1] ~ Exp(mean = initialMean) and x[i] ~ Exp(mean = x[i-1]). */
+    private static double exponentialMarkovChain(double initialMean, double... x) {
+        double logDensity = 0.0;
+        double mean = initialMean;
+        for (double value : x) {
+            logDensity += -Math.log(mean) - value / mean;
+            mean = value;
+        }
+        return logDensity;
+    }
+
     /** Number of failures before the first success, as in the PhyloSpec reference. */
     private static double geometric(int k, double p) {
         return Math.log(p) + k * Math.log(1.0 - p);
@@ -824,8 +862,8 @@ public class BeastXGeneratorCoverageTest {
             }
             Model model = likelihood.getModel();
             for (int i = 0; model != null && i < model.getVariableCount(); i++) {
-                if (model.getVariable(i) instanceof Parameter parameter && id.equals(parameter.getId())) {
-                    return parameter;
+                if (model.getVariable(i) instanceof Parameter parameter && find(parameter, id) != null) {
+                    return find(parameter, id);
                 }
             }
         }
@@ -845,13 +883,22 @@ public class BeastXGeneratorCoverageTest {
     }
 
     /**
-     * Finds the parameter with the given id in a parameter or, for a shifted prior such as Offset,
-     * in the parts of a sumParameter. BEAST X does not expose those parts, so they are read by reflection.
+     * Finds the parameter with the given id in a parameter, in the parts of a compoundParameter (the
+     * chain of an ExponentialMarkovChain) or, for a shifted prior such as Offset, in the parts of a
+     * sumParameter. BEAST X does not expose the parts of a sumParameter, so they are read by reflection.
      */
     @SuppressWarnings("unchecked")
     private static Parameter find(Parameter parameter, String id) {
         if (id.equals(parameter.getId())) {
             return parameter;
+        }
+        if (parameter instanceof CompoundParameter compound) {
+            for (int i = 0; i < compound.getParameterCount(); i++) {
+                Parameter found = find(compound.getParameter(i), id);
+                if (found != null) {
+                    return found;
+                }
+            }
         }
         if (parameter instanceof SumParameter sum) {
             try {

@@ -199,6 +199,7 @@ The current XML generator supports selected prior-only, tree-prior, and PhyloCTM
 
 - scalar state parameters
 - simplex parameters with Dirichlet priors
+- positive vector parameters with `ExponentialMarkovChain` priors
 - `Normal`, `LogNormal`, `Gamma`, `Exponential`, `Uniform`, and `Beta` scalar priors
 - `Yule`, `BirthDeath`, and constant-population `Coalescent` tree priors
 - root/MRCA calibration priors

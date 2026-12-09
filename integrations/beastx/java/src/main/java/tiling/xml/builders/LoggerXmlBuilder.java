@@ -14,6 +14,7 @@ import dr.inference.model.Parameter;
 import dr.inference.model.Statistic;
 import tiling.BeastXState;
 import tiling.model.BeastXPhyloCTMCLikelihoodSpec;
+import tiling.model.ExponentialMarkovChainLikelihood;
 import tiling.rpn.BeastXRPNStatistic;
 import tiling.xml.XmlElement;
 
@@ -335,6 +336,10 @@ public class LoggerXmlBuilder {
 
         if (prior instanceof MultivariateDistributionLikelihood) {
             return XmlElement.ref("dirichletParameterPrior", loggableName);
+        }
+
+        if (prior instanceof ExponentialMarkovChainLikelihood) {
+            return XmlElement.ref("exponentialMarkovLikelihood", loggableName);
         }
 
         return null;

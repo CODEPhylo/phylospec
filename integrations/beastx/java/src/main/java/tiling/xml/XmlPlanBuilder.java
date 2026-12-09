@@ -16,11 +16,13 @@ import dr.math.distributions.DirichletDistribution;
 import tiling.BeastXModel;
 import tiling.BeastXState;
 import tiling.model.BeastXPhyloCTMCLikelihoodSpec;
+import tiling.model.ExponentialMarkovChainLikelihood;
 import tiling.rpn.BeastXRPNStatistic;
 import tiling.xml.builders.BranchRateModelXmlBuilder;
 import tiling.xml.builders.CalibrationPriorXmlBuilder;
 import tiling.xml.builders.DerivedValueXmlBuilder;
 import tiling.xml.builders.DirichletPriorXmlBuilder;
+import tiling.xml.builders.ExponentialMarkovChainXmlBuilder;
 import tiling.xml.builders.LoggerXmlBuilder;
 import tiling.xml.builders.OperatorXmlBuilder;
 import tiling.xml.builders.PhyloCTMCXmlBuilder;
@@ -73,6 +75,9 @@ public class XmlPlanBuilder {
 
     private final DirichletPriorXmlBuilder dirichletPriorXmlBuilder =
             new DirichletPriorXmlBuilder();
+
+    private final ExponentialMarkovChainXmlBuilder exponentialMarkovChainXmlBuilder =
+            new ExponentialMarkovChainXmlBuilder();
 
     private final CalibrationPriorXmlBuilder calibrationPriorXmlBuilder =
             new CalibrationPriorXmlBuilder();
@@ -324,6 +329,15 @@ public class XmlPlanBuilder {
                 plan.add(
                         XmlPlan.Section.MCMC_PRIOR,
                         scalarPriorXmlBuilder.buildPrior(state, entry.getKey(), distributionLikelihood)
+                );
+
+                continue;
+            }
+
+            if (likelihood instanceof ExponentialMarkovChainLikelihood chainLikelihood) {
+                plan.add(
+                        XmlPlan.Section.MCMC_PRIOR,
+                        exponentialMarkovChainXmlBuilder.buildPrior(state, entry.getKey(), chainLikelihood)
                 );
 
                 continue;

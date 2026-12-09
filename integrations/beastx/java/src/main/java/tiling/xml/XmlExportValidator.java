@@ -19,6 +19,7 @@ import dr.math.distributions.DirichletDistribution;
 import dr.math.distributions.Distribution;
 import tiling.BeastXModel;
 import tiling.BeastXState;
+import tiling.model.ExponentialMarkovChainLikelihood;
 import tiling.xml.builders.CalibrationPriorXmlBuilder;
 import tiling.xml.builders.DirichletPriorXmlBuilder;
 import tiling.xml.builders.PhyloCTMCXmlBuilder;
@@ -100,6 +101,10 @@ public class XmlExportValidator {
 
             if (likelihood instanceof DistributionLikelihood distributionLikelihood) {
                 validateIndependentDistributionPrior(distributionLikelihood);
+                continue;
+            }
+
+            if (likelihood instanceof ExponentialMarkovChainLikelihood) {
                 continue;
             }
 
