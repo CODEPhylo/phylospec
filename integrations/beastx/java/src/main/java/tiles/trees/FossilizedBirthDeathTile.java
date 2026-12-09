@@ -1,31 +1,42 @@
 package tiles.trees;
 
 import dr.evolution.util.Taxa;
-import dr.evolution.util.Units;
-import dr.evomodel.speciation.BirthDeathSerialSamplingModel;
 import dr.evomodel.speciation.SpeciationLikelihood;
 import dr.evomodel.tree.DefaultTreeModel;
-import dr.inference.model.Parameter;
+import org.phylospec.ast.AstNode;
 import org.phylospec.ast.Expr;
 import org.phylospec.domain.NonNegativeReal;
 import org.phylospec.domain.PositiveReal;
 import org.phylospec.domain.UnitInterval;
-import org.phylospec.tiling.errors.TileApplicationError;
+import org.phylospec.tiling.errors.FailedTilingAttempt;
 import org.phylospec.tiling.tiles.GeneratorTile;
+import org.phylospec.tiling.tiles.Tile;
+import org.phylospec.typeresolver.StochasticityResolver;
+import org.phylospec.typeresolver.VariableResolver;
 import org.phylospec.types.RealScalar;
-import tiling.params.BeastXBirthRate;
-import tiling.params.BeastXDeathRate;
-import tiling.params.BeastXRealScalarParam;
 import tiling.BeastXState;
 import tiling.model.BoundDistribution;
 
 import java.util.IdentityHashMap;
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+/**
+ * {@code FossilizedBirthDeath}, which BEAST X does not support yet.
+ *
+ * <p>PhyloSpec conditions the process on the number of taxa and the root age. BEAST X's
+ * fossilized birth-death model is conditioned on an origin instead. The tile declares the
+ * arguments of both overloads so that a matching call is rejected during tiling with this reason,
+ * which {@code check} reports as well.</p>
+ */
 public class FossilizedBirthDeathTile extends GeneratorTile<
         BoundDistribution<DefaultTreeModel, SpeciationLikelihood>,
         BeastXState
         > {
+
+    private static final String UNSUPPORTED =
+            "BEAST X does not support FossilizedBirthDeath yet: its fossilized birth-death model is"
+                    + " conditioned on an origin, not on the number of taxa and the root age as PhyloSpec defines it.";
 
     @Override
     public String getPhyloSpecGeneratorName() {
@@ -57,161 +68,23 @@ public class FossilizedBirthDeathTile extends GeneratorTile<
             new GeneratorTileInput<>("taxa");
 
     @Override
+    public Set<Tile<?, BeastXState>> tryToTile(
+            AstNode node,
+            Map<AstNode, Set<Tile<?, BeastXState>>> inputTiles,
+            VariableResolver variableResolver,
+            StochasticityResolver stochasticityResolver
+    ) throws FailedTilingAttempt {
+        // Other calls and wrong arguments fail as usual; a matching call is rejected.
+        super.tryToTile(node, inputTiles, variableResolver, stochasticityResolver);
+
+        throw new FailedTilingAttempt.Rejected(UNSUPPORTED);
+    }
+
+    @Override
     public BoundDistribution<DefaultTreeModel, SpeciationLikelihood> applyTile(
             BeastXState beastState,
             IdentityHashMap<Expr.Variable, Integer> indexVariables
     ) {
-        RealScalar<? extends PositiveReal> speciationRate =
-                this.speciationRateInput.apply(beastState, indexVariables);
-
-        RealScalar<? extends PositiveReal> extinctionRate =
-                this.extinctionRateInput.apply(beastState, indexVariables);
-
-        RealScalar<? extends PositiveReal> diversificationRate =
-                this.diversificationRateInput.apply(beastState, indexVariables);
-
-        RealScalar<? extends PositiveReal> turnover =
-                this.turnoverInput.apply(beastState, indexVariables);
-
-        RealScalar<? extends PositiveReal> serialSamplingRate =
-                this.serialSamplingRateInput.apply(beastState, indexVariables);
-
-        RealScalar<UnitInterval> samplingProbability =
-                this.samplingProbabilityInput.apply(beastState, indexVariables);
-
-        RealScalar<? extends NonNegativeReal> rootAge =
-                this.rootAgeInput.apply(beastState, indexVariables);
-
-        UnsupportedRootAge.reject(this.getRootNode(), rootAge, "FossilizedBirthDeath");
-
-        Taxa taxa =
-                this.taxaInput.apply(beastState, indexVariables);
-
-        Parameter birthRateParameter;
-        Parameter deathRateParameter;
-
-        boolean usesBirthDeathRates =
-                speciationRate != null || extinctionRate != null;
-
-        boolean usesDiversificationTurnover =
-                diversificationRate != null || turnover != null;
-
-        if (usesBirthDeathRates && usesDiversificationTurnover) {
-            throw new TileApplicationError(
-                    this.getRootNode(),
-                    "FossilizedBirthDeath cannot mix speciation/extinction and diversification/turnover parameterizations.",
-                    "Use either speciationRate/extinctionRate or diversificationRate/turnover.",
-                    List.of(
-                            "FossilizedBirthDeath(speciationRate=1.0, extinctionRate=0.2, serialSamplingRate=0.1, taxa=taxa)",
-                            "FossilizedBirthDeath(diversificationRate=0.8, turnover=0.2, serialSamplingRate=0.1, taxa=taxa)"
-                    )
-            );
-        }
-
-        if (usesBirthDeathRates) {
-            if (speciationRate == null || extinctionRate == null) {
-                throw new TileApplicationError(
-                        this.getRootNode(),
-                        "FossilizedBirthDeath requires both speciationRate and extinctionRate.",
-                        "Provide both arguments when using the speciation/extinction parameterization.",
-                        List.of("Tree tree ~ FossilizedBirthDeath(speciationRate=1.0, extinctionRate=0.2, serialSamplingRate=0.1, taxa=taxa)")
-                );
-            }
-
-            birthRateParameter =
-                    toParameter(speciationRate);
-
-            deathRateParameter =
-                    toParameter(extinctionRate);
-        } else if (usesDiversificationTurnover) {
-            if (diversificationRate == null || turnover == null) {
-                throw new TileApplicationError(
-                        this.getRootNode(),
-                        "FossilizedBirthDeath requires both diversificationRate and turnover.",
-                        "Provide both arguments when using the diversification/turnover parameterization.",
-                        List.of("Tree tree ~ FossilizedBirthDeath(diversificationRate=0.8, turnover=0.2, serialSamplingRate=0.1, taxa=taxa)")
-                );
-            }
-
-            Parameter diversificationRateParameter =
-                    toParameter(diversificationRate);
-
-            Parameter turnoverParameter =
-                    toParameter(turnover);
-
-            validateTurnover(turnoverParameter.getParameterValue(0));
-
-            birthRateParameter =
-                    new BeastXBirthRate(diversificationRateParameter, turnoverParameter);
-
-            deathRateParameter =
-                    new BeastXDeathRate(diversificationRateParameter, turnoverParameter);
-        } else {
-            throw new TileApplicationError(
-                    this.getRootNode(),
-                    "FossilizedBirthDeath requires a birth/death parameterization.",
-                    "Use either speciationRate/extinctionRate or diversificationRate/turnover.",
-                    List.of(
-                            "Tree tree ~ FossilizedBirthDeath(speciationRate=1.0, extinctionRate=0.2, serialSamplingRate=0.1, taxa=taxa)",
-                            "Tree tree ~ FossilizedBirthDeath(diversificationRate=0.8, turnover=0.2, serialSamplingRate=0.1, taxa=taxa)"
-                    )
-            );
-        }
-
-        DefaultTreeModel defaultTreeModel =
-                new DefaultTreeModel(
-                        "tree",
-                        InitialTreeBuilder.balancedTree(taxa, "FossilizedBirthDeath", rootAge)
-                );
-
-        Parameter samplingProbabilityParameter =
-                samplingProbability == null
-                        ? new Parameter.Default(1.0)
-                        : toParameter(samplingProbability);
-
-        BirthDeathSerialSamplingModel fbdModel =
-                new BirthDeathSerialSamplingModel(
-                        "fossilizedBirthDeath",
-                        birthRateParameter,
-                        deathRateParameter,
-                        toParameter(serialSamplingRate),
-                        samplingProbabilityParameter,
-                        false,
-                        new Parameter.Default(0.0),
-                        false,
-                        null,
-                        Units.Type.YEARS
-                );
-
-        SpeciationLikelihood likelihood =
-                new SpeciationLikelihood(
-                        defaultTreeModel,
-                        fbdModel,
-                        "fossilizedBirthDeathPrior"
-                );
-
-        return new BoundDistribution<>(
-                likelihood,
-                defaultTreeModel,
-                treeModel -> {
-                    // SpeciationLikelihood receives the tree in its constructor.
-                }
-        );
-    }
-
-    private static void validateTurnover(double turnoverValue) {
-        if (turnoverValue < 0.0 || turnoverValue >= 1.0) {
-            throw new IllegalArgumentException(
-                    "FossilizedBirthDeath turnover must be in [0, 1)."
-            );
-        }
-    }
-
-    private static Parameter toParameter(RealScalar<?> scalar) {
-        if (scalar instanceof BeastXRealScalarParam<?> beastXScalar) {
-            return beastXScalar.getParameter();
-        }
-
-        return new Parameter.Default(scalar.get());
+        throw new UnsupportedOperationException(UNSUPPORTED);
     }
 }

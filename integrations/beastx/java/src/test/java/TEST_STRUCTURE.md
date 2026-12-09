@@ -87,7 +87,6 @@ Use `coverage` for focused examples that cover one model axis:
 
 Use `showcase` for larger, non-trivial model combinations:
 
-- dated-tip FBD with relaxed clock and GTR
 - partitioned GTR/HKY site-clock model
 - joint molecular and discrete-trait model
 - skyline/coalescent demographic model
