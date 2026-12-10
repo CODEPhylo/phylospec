@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import beast.base.inference.CompoundDistribution;
 import beast.base.inference.State;
-import beast.base.spec.domain.NonNegativeReal;
 import beast.base.spec.domain.PositiveReal;
 import beast.base.spec.domain.Real;
 import beast.base.spec.domain.UnitInterval;
@@ -62,7 +61,7 @@ class NormalMeanBindingTest {
         Real expectedDomain =
                 switch (family) {
                     case "Gamma", "LogNormal" -> PositiveReal.INSTANCE;
-                    case "Exponential" -> NonNegativeReal.INSTANCE;
+                    case "Exponential" -> PositiveReal.INSTANCE;
                     case "Beta" -> UnitInterval.INSTANCE;
                     case "Normal" -> Real.INSTANCE;
                     default -> throw new IllegalArgumentException(family);

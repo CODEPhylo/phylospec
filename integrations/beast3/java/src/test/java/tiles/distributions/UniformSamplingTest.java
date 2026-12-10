@@ -10,7 +10,6 @@ import beast.base.inference.State;
 import beast.base.inference.StateNode;
 import beast.base.spec.domain.Int;
 import beast.base.spec.domain.NonNegativeInt;
-import beast.base.spec.domain.NonNegativeReal;
 import beast.base.spec.domain.PositiveInt;
 import beast.base.spec.domain.PositiveReal;
 import beast.base.spec.domain.Real;
@@ -320,7 +319,7 @@ class UniformSamplingTest {
         Real domain =
                 switch (family) {
                     case "Gamma" -> PositiveReal.INSTANCE;
-                    case "Exponential" -> NonNegativeReal.INSTANCE;
+                    case "Exponential" -> PositiveReal.INSTANCE;
                     case "Beta" -> UnitInterval.INSTANCE;
                     default -> throw new IllegalArgumentException(family);
                 };
