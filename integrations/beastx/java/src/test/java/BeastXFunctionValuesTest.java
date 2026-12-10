@@ -37,6 +37,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -186,6 +187,89 @@ public class BeastXFunctionValuesTest {
                 assertEquals(c1.get(row) + c2.get(row) + c3.get(row), s.get(row), 1e-9, runName + ", row " + row);
             }
         }
+    }
+
+    @Test
+    public void elementOfSampledVectorFollowsChanges() throws Exception {
+        BeastXState state = new PhyloSpecRunner("""
+                Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=3)
+                Real a = x[2]
+                Real l = log(x=x[3])
+                Vector<NonNegativeInteger> c ~ IID(base=Poisson(rate=1.5), num=3)
+                Integer k = c[1]
+                """).buildState("test");
+
+        Parameter x = state.stateNodesByPhyloSpecName.get("x");
+        Parameter c = state.stateNodesByPhyloSpecName.get("c");
+
+        x.setParameterValue(1, 0.5);
+        x.setParameterValue(2, 4.0);
+        c.setParameterValue(0, 3.0);
+        assertEquals(0.5, statistic(state, "a"), 1e-12);
+        assertEquals(Math.log(4.0), statistic(state, "l"), 1e-12);
+        assertEquals(3.0, statistic(state, "k"), 1e-12);
+
+        // A rejected proposal restores the vector, and the element reads the restored value.
+        x.storeParameterValues();
+        x.setParameterValue(1, 7.0);
+        assertEquals(7.0, statistic(state, "a"), 1e-12);
+        x.restoreParameterValues();
+        assertEquals(0.5, statistic(state, "a"), 1e-12);
+    }
+
+    @Test
+    public void elementOfSampledVectorIsLoggedInMemoryAndFromXml() throws Exception {
+        for (boolean viaXml : new boolean[]{false, true}) {
+            String runName = "vectorElement" + (viaXml ? "Xml" : "InMemory");
+            Path logPath = XmlTestSupport.logPath(runName);
+            XmlTestSupport.prepare(logPath);
+
+            PhyloSpecRunner runner = new PhyloSpecRunner("""
+                    Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=3)
+                    Real a = x[3]
+                    Real l = log(x=x[1])
+
+                    mcmc {
+                        Integer chainLength = 20000
+                        Integer randomSeed = 7
+                        Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[x, a, l])
+                    }
+                    """.formatted(XmlTestSupport.unixPath(logPath)));
+
+            if (viaXml) {
+                Path xmlPath = XmlTestSupport.xmlPath(runName);
+                XmlTestSupport.prepare(xmlPath);
+                runner.executeXmlRun(XmlRunnerOptions.builder(runName, xmlPath).build());
+            } else {
+                runner.run(RunnerOptions.builder(runName).mode(RunMode.EXECUTE_MCMC).build());
+            }
+
+            List<Double> x1 = XmlTestSupport.readColumn(logPath, "x1");
+            List<Double> x3 = XmlTestSupport.readColumn(logPath, "x3");
+            List<Double> a = XmlTestSupport.readColumn(logPath, "a");
+            List<Double> l = XmlTestSupport.readColumn(logPath, "l");
+
+            // The vector must move, or the check would only see the starting values.
+            assertTrue(new HashSet<>(a).size() > 3, runName + ": a did not move");
+
+            for (int row = 0; row < a.size(); row++) {
+                assertEquals(x3.get(row), a.get(row), 1e-9, runName + ", row " + row);
+                assertEquals(Math.log(x1.get(row)), l.get(row), 1e-9, runName + ", row " + row);
+            }
+        }
+    }
+
+    @Test
+    public void indexOutsideSampledVectorIsRejected() {
+        String source = "Vector<PositiveReal> x ~ ExponentialMarkovChain(initialMean=2.0, numValues=3)\n";
+
+        Exception tooSmall = assertThrows(Exception.class,
+                () -> new PhyloSpecRunner(source + "Real a = x[0]\n").buildState("test"));
+        assertTrue(tooSmall.getMessage().contains("smaller than 1"), tooSmall.getMessage());
+
+        Exception tooLarge = assertThrows(Exception.class,
+                () -> new PhyloSpecRunner(source + "Real a = x[4]\n").buildState("test"));
+        assertTrue(tooLarge.getMessage().contains("greater than the number of elements"), tooLarge.getMessage());
     }
 
     @Test

@@ -8,6 +8,7 @@ import dr.inference.model.Statistic;
 import tiling.BeastXState;
 import tiling.rpn.BeastXRPNStatistic;
 import tiling.rpn.BeastXSumStatistic;
+import tiling.rpn.BeastXVectorElement;
 import tiling.xml.XmlElement;
 
 import java.util.ArrayList;
@@ -93,6 +94,10 @@ public class DerivedValueXmlBuilder {
                     .withChild(vector(state, sum, id + "_vector"));
         }
 
+        if (statistic instanceof BeastXVectorElement element) {
+            return vectorElement(state, element);
+        }
+
         if (statistic instanceof TreeHeightStatistic height) {
             return XmlElement.element("treeHeightStatistic")
                     .withId(id)
@@ -123,6 +128,25 @@ public class DerivedValueXmlBuilder {
         throw unsupported(vector);
     }
 
+    /** One element of a sampled vector, read live from its parameter. */
+    private XmlElement vectorElement(BeastXState state, BeastXVectorElement element) {
+        Parameter vector = element.getVector();
+
+        if (!state.stateNodes.containsKey(vector)) {
+            throw unsupported(vector);
+        }
+
+        Parameter mask = BeastXVectorElement.mask(vector.getDimension(), element.getIndex());
+
+        return XmlElement.element("maskedParameter")
+                .withId(element.getId())
+                .withChild(XmlElement.ref("parameter", vector.getId()))
+                .withChild(
+                        XmlElement.element("mask")
+                                .withChild(constant(element.getId() + "_mask", mask))
+                );
+    }
+
     private static String elementName(Statistic statistic) {
         if (statistic instanceof BeastXRPNStatistic) {
             return "RPNcalculator";
@@ -130,6 +154,10 @@ public class DerivedValueXmlBuilder {
 
         if (statistic instanceof BeastXSumStatistic) {
             return "sumStatistic";
+        }
+
+        if (statistic instanceof BeastXVectorElement) {
+            return "maskedParameter";
         }
 
         if (statistic instanceof TreeHeightStatistic) {
