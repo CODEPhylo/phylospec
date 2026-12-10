@@ -13,6 +13,7 @@ import tiles.misc.DrawnArgumentTile;
 import tiles.misc.ListVectorTile;
 import tiles.misc.IndexVariableTile;
 import tiles.misc.IndexedTile;
+import tiles.misc.SampledVectorElementTile;
 import tiles.misc.StringMapIndexTile;
 import tiles.misc.TaxaIndexTile;
 import tiles.misc.TaxonListTile;
@@ -180,6 +181,7 @@ public class BeastXCoreTileLibrary extends TileLibrary<BeastXState> {
         tiles.add(new tiles.misc.RangeTile());
         tiles.add(new IndexVariableTile());
         tiles.add(new IndexedTile());
+        tiles.add(new SampledVectorElementTile());
         tiles.add(new StringMapIndexTile());
         tiles.add(new TaxaIndexTile());
         tiles.add(new IndexedStatementTile());
