@@ -93,10 +93,10 @@ public class BeastXState {
     public final OperatorConfig operatorConfig;
     public final XmlPlan xmlPlan;
 
-    public long chainLength = 1;
+    public long chainLength = 1_000_000;
     public Long randomSeed = null;
     public String outputPrefix = null;
-    public long defaultLogEvery = 1;
+    public long defaultLogEvery = 1000;
 
     private final Set<String> ids;
 

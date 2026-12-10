@@ -46,6 +46,22 @@ public class BeastXXmlRunnerEntryTest {
     }
 
     @Test
+    void mcmcDefaultsMatchBeast3(@TempDir Path directory) throws Exception {
+        Path script = directory.resolve("tree.phylospec");
+        Path alignment = Path.of("src/test/java/resources/primate-mtDNA.nex").toAbsolutePath();
+        Files.writeString(script, """
+                Alignment data = fromNexus("%s")
+                Real x ~ Normal(mean=0.0, sd=1.0)
+                Tree tree ~ Yule(birthRate=1.0, taxa=taxa(data))
+                """.formatted(XmlTestSupport.unixPath(alignment)));
+        BeastXState state = PhyloSpecRunner.buildXmlExportModel(script, "defaults", warning -> {}, path -> {}).beastState;
+        assertEquals(1_000_000, state.chainLength);
+        assertEquals(1000, state.screenLoggerSpecs.getFirst().logEvery());
+        assertEquals(1000, state.fileLoggerSpecs.getFirst().logEvery());
+        assertEquals(1000, state.treeLoggerSpecs.getFirst().logEvery());
+    }
+
+    @Test
     public void phyloSpecRunnerWritesAndRunsXmlMCMCThroughSingleEntryPoint() throws Exception {
         Path xmlPath =
                 XmlTestSupport.xmlPath("runnerEntryPoint");
