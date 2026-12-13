@@ -1,8 +1,10 @@
+import dr.inference.distribution.DistributionLikelihood;
 import dr.inference.model.Likelihood;
 import dr.inference.model.Parameter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tiles.distributions.BinomialTile;
 import tiling.BeastXState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -67,6 +69,31 @@ public class BeastXSampledStructuralInputsTest {
                 "upper",
                 "DiscreteUniform"
         );
+    }
+
+    @Test
+    public void rejectsSampledBinomialNumberOfTrials() {
+        assertRejected(
+                """
+                NonNegativeInteger n ~ Binomial(numTrials=20, p=0.5)
+                NonNegativeInteger y ~ Binomial(numTrials=n, p=0.9)
+                """,
+                "numTrials",
+                "Binomial"
+        );
+    }
+
+    /** A number of trials computed from fixed values does not change, so it must still work. */
+    @Test
+    public void acceptsComputedBinomialNumberOfTrials() throws Exception {
+        BeastXState state = new PhyloSpecRunner("""
+                NonNegativeInteger trials = 4 + 2
+                NonNegativeInteger y ~ Binomial(numTrials=trials, p=0.4)
+                """).buildState("computedBinomialTrials");
+
+        Parameter y = state.stateNodesByPhyloSpecName.get("y");
+        DistributionLikelihood prior = (DistributionLikelihood) state.priorDistributions.get(y);
+        assertEquals(6, ((BinomialTile.BinomialCountDistribution) prior.getDistribution()).getNumTrials());
     }
 
     @Test

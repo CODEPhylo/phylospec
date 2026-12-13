@@ -12,6 +12,7 @@ import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.GeneratorTile;
 import org.phylospec.types.IntScalar;
 import org.phylospec.types.RealScalar;
+import org.phylospec.typeresolver.Stochasticity;
 import tiling.params.BeastXIntScalarParam;
 import tiling.params.BeastXRealScalarParam;
 import tiling.BeastXState;
@@ -19,6 +20,7 @@ import tiling.model.BoundDistribution;
 
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 public class BinomialTile extends GeneratorTile<
         BoundDistribution<BeastXIntScalarParam<NonNegativeInt>, DistributionLikelihood>,
@@ -30,8 +32,9 @@ public class BinomialTile extends GeneratorTile<
         return "Binomial";
     }
 
+    // BEAST X reads the number of trials once, so a sampled value would stay at its starting value.
     GeneratorTileInput<IntScalar<NonNegativeInt>, BeastXState> numTrialsInput =
-            new GeneratorTileInput<>("numTrials");
+            new GeneratorTileInput<>("numTrials", Set.of(Stochasticity.CONSTANT, Stochasticity.DETERMINISTIC));
 
     GeneratorTileInput<RealScalar<UnitInterval>, BeastXState> pInput =
             new GeneratorTileInput<>("p");
