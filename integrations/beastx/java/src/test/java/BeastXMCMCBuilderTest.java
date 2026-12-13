@@ -12,6 +12,8 @@ import dr.inference.operators.RandomWalkOperator;
 import dr.inference.operators.ScaleOperator;
 import dr.inference.operators.UpDownOperator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tiling.BeastXModel;
 import tiling.mcmc.MCMCBuilder;
 import tiling.operators.OperatorBuilder;
@@ -503,25 +505,20 @@ public class BeastXMCMCBuilderTest {
         assertEquals(12345L, state.randomSeed);
     }
 
-    @Test
-    public void rejectsNegativeRandomSeed() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0})
+    public void rejectsRandomSeedThatIsNotPositive(int seed) {
         String source = """
             mcmc {
-                Int randomSeed = -1
+                Int randomSeed = %d
             }
-            """;
+            """.formatted(seed);
 
-        try {
-            new PhyloSpecRunner(source).buildState("test");
-        } catch (PhyloSpecRunnerException exception) {
-            assertTrue(
-                    exception.getMessage().contains("MCMC random seed must not be negative"),
-                    exception.getMessage()
-            );
-            return;
-        }
-
-        throw new AssertionError("Expected negative randomSeed to fail.");
+        PhyloSpecRunnerException exception = assertThrows(
+                PhyloSpecRunnerException.class,
+                () -> new PhyloSpecRunner(source).buildState("test")
+        );
+        assertTrue(exception.getMessage().contains("MCMC random seed must be positive"), exception.getMessage());
     }
 
     @Test

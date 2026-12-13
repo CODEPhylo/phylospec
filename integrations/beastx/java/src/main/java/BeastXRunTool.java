@@ -3,7 +3,6 @@ import dr.math.MathUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ServiceConfigurationError;
 import java.util.concurrent.ThreadLocalRandom;
 import tiling.BeastXModel;
 import tiling.xml.StateXmlGenerator;
@@ -20,7 +19,9 @@ public final class BeastXRunTool {
         }
         try {
             execute(Path.of(args[0]), Path.of(args[1]), args[2]);
-        } catch (Exception | LinkageError | ServiceConfigurationError failure) {
+        } catch (Exception | Error failure) {
+            // Errors such as OutOfMemoryError are caught too: without System.exit, a likelihood's
+            // thread pool would keep this JVM, and the waiting CLI, alive.
             System.err.println("Error: " + failure.getMessage());
             if (args.length == 4) failure.printStackTrace(System.err);
             System.exit(1);
@@ -35,6 +36,14 @@ public final class BeastXRunTool {
             throw new IOException("Expected the BEAST X working directory to be " + runDir.resolve("output"));
         }
         BeastXRunRecord record = BeastXRunRecord.create(runDir, script);
+        // Ctrl-C or kill runs the shutdown hooks. A run that already finished keeps its status.
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                record.cancelled();
+            } catch (IOException ignored) {
+                // The JVM is stopping; there is nowhere left to report this.
+            }
+        }, "phylospec-beastx-cancel"));
         try {
             // A managed run owns its destinations. Native command-line filename overrides also
             // apply when injected through JAVA_TOOL_OPTIONS and would bypass the logger contract.
@@ -69,7 +78,7 @@ public final class BeastXRunTool {
             record.running();
             mcmc.run();
             record.succeeded(mcmc.getMarkovChain().getCurrentLength());
-        } catch (Exception | LinkageError | ServiceConfigurationError failure) {
+        } catch (Exception | Error failure) {
             try {
                 record.failed(failure);
             } catch (IOException recordFailure) {

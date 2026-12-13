@@ -74,6 +74,27 @@ public final class PhyloSpecCli {
         System.exit(exitCode);
     }
 
+    /** BEAST reads the seed from its command line, so an exported XML does not reproduce it alone. */
+    private static String seedNote(long seed) {
+        return "Note: BEAST XML does not store randomSeed = " + seed + ". To use this seed, run: beast -seed " + seed
+                + " <analysis.xml>";
+    }
+
+    /** Reads the version from the bundled BEAST X jar; null outside the installed CLI. */
+    private static String installedBeastXVersion() {
+        String home = System.getProperty("phylospec.home");
+        if (home == null || home.isBlank()) return null;
+        try (var jars = Files.list(Path.of(home, "engines", "beastx", "lib"))) {
+            return jars.map(jar -> jar.getFileName().toString())
+                    .filter(name -> name.startsWith("beast-mcmc-") && name.endsWith(".jar"))
+                    .map(name -> name.substring("beast-mcmc-".length(), name.length() - ".jar".length()))
+                    .findFirst()
+                    .orElse(null);
+        } catch (IOException missing) {
+            return null;
+        }
+    }
+
     /** Keeps command errors separate from failures after a valid command has been accepted. */
     static int run(String[] arguments, PrintStream out, PrintStream err) {
         Options options;
@@ -100,6 +121,10 @@ public final class PhyloSpecCli {
         } catch (LinkageError | ServiceConfigurationError e) {
             err.println("Could not load a required runtime dependency: " + failureMessage(e));
             if (options.debug()) e.printStackTrace(err);
+        } catch (java.lang.Error e) {
+            // For example OutOfMemoryError: report it and return, so that main can still exit.
+            err.println("Could not " + options.action() + ": " + e);
+            if (options.debug()) e.printStackTrace(err);
         }
         return 1;
     }
@@ -121,6 +146,8 @@ public final class PhyloSpecCli {
         if (options.version()) {
             out.println("PhyloSpec BEAST 3 integration " + phyloSpecVersion());
             out.println("BEAST runtime " + BEASTVersion2.INSTANCE.getVersionString());
+            String beastX = installedBeastXVersion();
+            if (beastX != null) out.println("BEAST X runtime " + beastX);
             return 0;
         }
 
@@ -162,20 +189,23 @@ public final class PhyloSpecCli {
         }
 
         if (options.command() == Command.EXPORT) {
-            runner.exportXml(options.xmlFile(), warningHandler);
+            Long seed = runner.exportXml(options.xmlFile(), warningHandler);
             out.println("Exported BEAST 3 analysis: "
                     + options.xmlFile().toAbsolutePath().normalize());
+            if (seed != null) out.println(seedNote(seed));
             return;
         }
 
         if (options.command() == Command.RUN) {
             Path runDirectory = options.runDirectory(source);
             String runName = options.outputPrefix(source);
+            // A run that stops before claiming the directory must not point at an earlier run's record.
+            boolean earlierRecord = Files.exists(runDirectory.resolve("run.json"));
             RunRecord record;
             try {
                 record = runner.runManaged(runName, runDirectory, warningHandler, out::println, options.debug());
             } finally {
-                if (Files.isRegularFile(runDirectory.resolve("run.json"))) {
+                if (!earlierRecord && Files.isRegularFile(runDirectory.resolve("run.json"))) {
                     out.println("Results directory: " + runDirectory);
                     out.println("Run record: " + runDirectory.resolve("run.json"));
                     if (Files.isRegularFile(runDirectory.resolve("console.log"))) {
@@ -268,6 +298,12 @@ public final class PhyloSpecCli {
             boolean version,
             boolean debug) {
 
+        private static final List<String> SUBCOMMANDS = List.of("check", "export", "run");
+
+        private static IllegalArgumentException repeated(String option) {
+            return new IllegalArgumentException(option + " may be given only once.");
+        }
+
         static Options parse(String[] arguments) {
             Command command = Command.LEGACY_RUN;
             int firstOption = 0;
@@ -334,6 +370,7 @@ public final class PhyloSpecCli {
                         }
                     }
                     case "--run-name" -> {
+                        if (runName != null) throw repeated("--run-name");
                         runName = requireValue(arguments, ++index, "--run-name");
                         if (runName.isBlank())
                             throw new IllegalArgumentException("--run-name requires a non-blank path.");
@@ -346,12 +383,14 @@ public final class PhyloSpecCli {
                         adapterPaths.add(Path.of(value));
                     }
                     case "--out" -> {
+                        if (outputDirectory != null) throw repeated("--out");
                         String value = requireValue(arguments, ++index, "--out");
                         if (value.isBlank())
                             throw new IllegalArgumentException("--out requires a non-blank directory.");
                         outputDirectory = Path.of(value);
                     }
                     case "--xml" -> {
+                        if (xmlFile != null) throw repeated("--xml");
                         String value = requireValue(arguments, ++index, "--xml");
                         if (value.isBlank()) throw new IllegalArgumentException("--xml requires a non-blank file.");
                         xmlFile = Path.of(value);
@@ -360,8 +399,15 @@ public final class PhyloSpecCli {
                         if (argument.startsWith("-")) {
                             throw new IllegalArgumentException("Unknown option: " + argument);
                         }
+                        if (command == Command.LEGACY_RUN && SUBCOMMANDS.contains(argument)) {
+                            throw new IllegalArgumentException(
+                                    "Put the subcommand first, for example: phylospec " + argument + " <script> ...");
+                        }
                         if (source != null) {
-                            throw new IllegalArgumentException("Only one PhyloSpec source file may be supplied.");
+                            throw new IllegalArgumentException(
+                                    command == Command.LEGACY_RUN && index == 1
+                                            ? "Unknown command '" + arguments[0] + "'. Use check, export or run."
+                                            : "Only one PhyloSpec source file may be supplied.");
                         }
                         source = Path.of(argument);
                     }
@@ -396,6 +442,11 @@ public final class PhyloSpecCli {
                     throw new IllegalArgumentException("--adapter-path is only supported for check/export/run.");
                 }
                 if (command == Command.LEGACY_RUN && libraries.isEmpty()) {
+                    // A first word that is not an existing file is a mistyped command, such as "chek".
+                    if (source != null && arguments[0].equals(source.toString()) && !Files.exists(source)) {
+                        throw new IllegalArgumentException(
+                                "Unknown command '" + arguments[0] + "'. Use check, export or run.");
+                    }
                     throw new IllegalArgumentException("At least one --library must be supplied.");
                 }
             }

@@ -51,11 +51,11 @@ public class RandomSeedTile extends TemplateTile<Void, BeastXState> {
     protected Void applyTile(BeastXState beastState, IdentityHashMap<Expr.Variable, Integer> indexVariables) {
         int randomSeed = this.randomSeedInput.apply(beastState, indexVariables);
 
-        if (randomSeed < 0) {
+        if (randomSeed <= 0) {
             throw new TileApplicationError(
                     this.getRootNode(),
-                    "MCMC random seed must not be negative.",
-                    "Use a non-negative integer, for example randomSeed=12345."
+                    "MCMC random seed must be positive.",
+                    "Use a positive integer, for example randomSeed=12345. BEAST does not accept 0."
             );
         }
 

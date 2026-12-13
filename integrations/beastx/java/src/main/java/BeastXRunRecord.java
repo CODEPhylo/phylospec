@@ -18,7 +18,11 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import tiling.BeastXState;
 
-/** Journal for the isolated BEAST X process. All result paths are relative to the managed run. */
+/**
+ * Journal for the isolated BEAST X process. All result paths are relative to the managed run.
+ * A shutdown hook may write it while the run is still going, so all updates are synchronized,
+ * and the first terminal status is kept.
+ */
 final class BeastXRunRecord {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final Path directory;
@@ -54,7 +58,7 @@ final class BeastXRunRecord {
         return Files.readString(directory.resolve("model.phylospec"));
     }
 
-    void input(Path file) {
+    synchronized void input(Path file) {
         Path input = file.toAbsolutePath().normalize();
         ArrayNode inputs = data.withArray("inputs");
         for (var entry : inputs) {
@@ -68,11 +72,11 @@ final class BeastXRunRecord {
         }
     }
 
-    void warning(String message) {
+    synchronized void warning(String message) {
         data.withArray("warnings").add(message);
     }
 
-    void seed(String phase, Long requested, long observed) {
+    synchronized void seed(String phase, Long requested, long observed) {
         ObjectNode seeds = (ObjectNode) data.get("seeds");
         seeds.putObject(phase).put("requested", requested).put("observed", observed)
                 .put("generated", requested == null);
@@ -83,7 +87,7 @@ final class BeastXRunRecord {
         }
     }
 
-    void configure(BeastXState state, Path publishedXml, long effectiveSeed) throws IOException {
+    synchronized void configure(BeastXState state, Path publishedXml, long effectiveSeed) throws IOException {
         data.putObject("xml").put("path", directory.relativize(publishedXml.toAbsolutePath().normalize()).toString())
                 .put("sha256", sha256(publishedXml));
         ObjectNode settings = data.putObject("settings").put("chainLength", state.chainLength)
@@ -99,7 +103,7 @@ final class BeastXRunRecord {
         save();
     }
 
-    void running() throws IOException {
+    synchronized void running() throws IOException {
         data.put("status", "running").put("mcmcStartedAt", Instant.now().toString());
         save();
     }
@@ -138,7 +142,8 @@ final class BeastXRunRecord {
         }
     }
 
-    void succeeded(long completedStates) throws IOException {
+    synchronized void succeeded(long completedStates) throws IOException {
+        if (isTerminal()) return;
         long expected = data.path("settings").path("chainLength").longValue();
         data.put("completedChainLength", completedStates);
         if (completedStates != expected) {
@@ -157,9 +162,21 @@ final class BeastXRunRecord {
         finish("succeeded");
     }
 
-    void failed(Throwable failure) throws IOException {
+    synchronized void failed(Throwable failure) throws IOException {
+        if (isTerminal()) return;
         data.putObject("error").put("class", failure.getClass().getName()).put("message", failure.getMessage());
         finish("failed");
+    }
+
+    /** Records a run stopped from outside, for example by Ctrl-C, before it reached a terminal status. */
+    synchronized void cancelled() throws IOException {
+        if (isTerminal()) return;
+        data.putObject("error").put("class", "Cancelled").put("message", "The run was stopped before it finished.");
+        finish("cancelled");
+    }
+
+    private boolean isTerminal() {
+        return data.path("completionConfirmed").asBoolean();
     }
 
     private void finish(String status) throws IOException {
