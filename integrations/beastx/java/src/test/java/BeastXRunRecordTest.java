@@ -72,6 +72,24 @@ class BeastXRunRecordTest {
         assertTrue(result.at("/error/message").asText().contains("XML"));
     }
 
+    @Test void stoppedRunIsRecordedAsCancelled() throws IOException {
+        record.configure(new BeastXState("analysis"), xml, 101L);
+        record.running();
+        record.cancelled();
+        JsonNode result = read();
+        assertEquals("cancelled", result.path("status").asText());
+        assertTrue(result.path("completionConfirmed").asBoolean());
+    }
+
+    @Test void finishedRunKeepsItsStatusWhenTheJvmStops() throws IOException {
+        record.configure(new BeastXState("analysis"), xml, 101L);
+        record.failed(new IOException("broken"));
+        record.cancelled();
+        JsonNode result = read();
+        assertEquals("failed", result.path("status").asText());
+        assertEquals("broken", result.at("/error/message").asText());
+    }
+
     @Test void rejectsLoggerPathsOutsideOutput() throws IOException {
         for (String name : List.of("../run.json", "../analysis.xml", xml.toString(), ".//" + xml.getFileName())) {
             BeastXState state = new BeastXState("analysis");
