@@ -23,6 +23,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
@@ -210,14 +211,17 @@ public class PhyloSpecRunner {
         exportXml(output, warning -> {});
     }
 
-    void exportXml(Path output, Consumer<PhyloSpecDiagnostic> warningHandler)
+    /** Returns the script's randomSeed, which BEAST XML cannot store, or null if it has none. */
+    Long exportXml(Path output, Consumer<PhyloSpecDiagnostic> warningHandler)
             throws IOException, ParserConfigurationException, SAXException {
         Path target = output.toAbsolutePath().normalize();
         if (target.getFileName() == null || Files.isDirectory(target)) {
             throw new IOException("Expected an XML output file: " + target);
         }
         String name = target.getFileName().toString();
-        String prefix = name.endsWith(".xml") && name.length() > 4 ? name.substring(0, name.length() - 4) : name;
+        String prefix = name.length() > 4 && name.toLowerCase(Locale.ROOT).endsWith(".xml")
+                ? name.substring(0, name.length() - 4)
+                : name;
         BEASTState state = BEASTState.forXmlExport(prefix, sourceDirectory);
         List<Path> inputs = new ArrayList<>();
         if (sourceFile != null) inputs.add(sourceFile);
@@ -261,6 +265,7 @@ public class PhyloSpecRunner {
         } finally {
             Files.deleteIfExists(staged);
         }
+        return seed;
     }
 
     /** Runs with isolated output paths; the original source directory remains the input base. */

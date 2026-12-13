@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.ServiceConfigurationError;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.spi.ToolProvider;
 import tiling.BeastXModel;
@@ -28,22 +28,28 @@ public final class BeastXExportTool implements ToolProvider {
         }
         try {
             Path xmlFile = Path.of(args[1]).toAbsolutePath().normalize();
-            export(Path.of(args[0]), xmlFile, err::println);
+            Long seed = export(Path.of(args[0]), xmlFile, err::println);
             out.println("Exported BEAST X analysis: " + xmlFile);
+            // BEAST X reads the seed from its command line, so the XML alone does not reproduce it.
+            if (seed != null) {
+                out.println("Note: BEAST XML does not store randomSeed = " + seed
+                        + ". To use this seed, run: beast -seed " + seed + " <analysis.xml>");
+            }
             return 0;
-        } catch (Exception | LinkageError | ServiceConfigurationError failure) {
+        } catch (Exception | Error failure) {
             err.println("Could not export " + args[0] + " with BEAST X: " + failure.getMessage());
             if (args.length == 3) failure.printStackTrace(err);
             return 1;
         }
     }
 
-    private static void export(Path source, Path target, Consumer<String> warnings) throws Exception {
+    /** Returns the script's randomSeed, or null if it has none. */
+    private static Long export(Path source, Path target, Consumer<String> warnings) throws Exception {
         if (target.getFileName() == null || Files.isDirectory(target)) {
             throw new IOException("Expected an XML output file: " + target);
         }
         String fileName = target.getFileName().toString();
-        String prefix = fileName.endsWith(".xml") && fileName.length() > 4
+        String prefix = fileName.length() > 4 && fileName.toLowerCase(Locale.ROOT).endsWith(".xml")
                 ? fileName.substring(0, fileName.length() - 4) : fileName;
         List<Path> inputs = new ArrayList<>();
         inputs.add(source);
@@ -55,6 +61,7 @@ public final class BeastXExportTool implements ToolProvider {
         for (var logger : model.beastState.treeLoggerSpecs) protectLog(target, logger.fileName());
 
         publishValidated(new StateXmlGenerator().toXml(model), target);
+        return model.beastState.randomSeed;
     }
 
     static void publishValidated(String xml, Path target) throws Exception {

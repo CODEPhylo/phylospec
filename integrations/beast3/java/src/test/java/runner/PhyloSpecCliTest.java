@@ -189,12 +189,27 @@ public class PhyloSpecCliTest {
                 new String[] {"--library", "beast2", "model.phylospec", "--out", "results"},
                 new String[] {"check", "model.phylospec", "--adapter-path"},
                 new String[] {"check", "model.phylospec", "--adapter-path", " "},
-                new String[] {"--library", "beast2", "model.phylospec", "--adapter-path", "adapter"})) {
+                new String[] {"--library", "beast2", "model.phylospec", "--adapter-path", "adapter"},
+                new String[] {"run", "model.phylospec", "--out", "a", "--out", "b"},
+                new String[] {"export", "model.phylospec", "--xml", "a.xml", "--xml", "b.xml"},
+                new String[] {"run", "model.phylospec", "--run-name", "a", "--run-name", "b"},
+                new String[] {"chek", "model.phylospec"},
+                new String[] {"--engine", "beastx", "run", "model.phylospec"})) {
             CliResult result = invoke(arguments);
             assertEquals(2, result.exitCode(), String.join(" ", arguments) + "\n" + result.stderr());
             assertTrue(result.stderr().contains("Usage:"), result.stderr());
             assertTrue(result.stdout().isEmpty());
         }
+    }
+
+    @Test
+    void explainsMistypedAndMisplacedSubcommands() {
+        assertTrue(invoke("chek", "model.phylospec").stderr().contains("Unknown command 'chek'"));
+        assertTrue(invoke("chek").stderr().contains("Unknown command 'chek'"));
+        assertTrue(invoke("--debug", "run", "model.phylospec").stderr().contains("Put the subcommand first"));
+        assertTrue(invoke("run", "model.phylospec", "--out", "a", "--out", "b")
+                .stderr()
+                .contains("--out may be given only once."));
     }
 
     @Test
@@ -240,6 +255,41 @@ public class PhyloSpecCliTest {
         try (var files = Files.list(directory)) {
             assertEquals(List.of(output, script), files.sorted().toList());
         }
+    }
+
+    @Test
+    void exportNotesTheSeedThatTheXmlCannotStore(@TempDir Path directory) throws Exception {
+        Path script = directory.resolve("seeded.phylospec");
+        Files.writeString(script, """
+                Real x ~ Normal(mean=0.0, sd=1.0)
+                mcmc {
+                    Integer randomSeed = 42
+                }
+                """);
+        CliResult result = invoke(
+                "export", script.toString(), "--xml", directory.resolve("a.xml").toString());
+        assertEquals(0, result.exitCode(), result.stderr());
+        assertTrue(result.stdout().contains("beast -seed 42"), result.stdout());
+
+        Files.writeString(script, "Real x ~ Normal(mean=0.0, sd=1.0)");
+        CliResult unseeded = invoke(
+                "export", script.toString(), "--xml", directory.resolve("b.xml").toString());
+        assertFalse(unseeded.stdout().contains("-seed"), unseeded.stdout());
+    }
+
+    @Test
+    void exportRejectsANegativeChainLength(@TempDir Path directory) throws Exception {
+        Path script = directory.resolve("negative.phylospec");
+        Files.writeString(script, """
+                Real x ~ Normal(mean=0.0, sd=1.0)
+                mcmc {
+                    Integer chainLength = -5
+                }
+                """);
+        CliResult result = invoke(
+                "export", script.toString(), "--xml", directory.resolve("a.xml").toString());
+        assertEquals(1, result.exitCode());
+        assertTrue(result.stderr().contains("MCMC chain length must not be negative."), result.stderr());
     }
 
     @Test
@@ -473,6 +523,7 @@ public class PhyloSpecCliTest {
         CliResult repeated = launch(directory, "run", source.toString(), "--out", run.toString());
         assertEquals(1, repeated.exitCode(), repeated.stderr());
         assertTrue(repeated.stderr().contains("not empty"), repeated.stderr());
+        assertFalse(repeated.stdout().contains("Run record"), repeated.stdout());
         assertFalse(repeated.stderr().contains("Usage:"));
         assertFalse(repeated.stdout().contains("overwrite"));
         assertEquals(originalTrace, Files.readString(trace));
