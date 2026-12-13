@@ -8,6 +8,7 @@ import org.phylospec.ast.AstNode;
 import org.phylospec.ast.Expr;
 import org.phylospec.ast.Stmt;
 import org.phylospec.tiling.errors.FailedTilingAttempt;
+import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.TemplateTile;
 import org.phylospec.tiling.tiles.Tile;
 import org.phylospec.typeresolver.Stochasticity;
@@ -45,7 +46,14 @@ public class ChainLengthTile extends TemplateTile<Void, BEASTState> {
 
     @Override
     protected Void applyTile(BEASTState beastState, IdentityHashMap<Expr.Variable, Integer> indexVariables) {
-        beastState.chainLength = this.chainLengthInput.apply(beastState, indexVariables);
+        int chainLength = this.chainLengthInput.apply(beastState, indexVariables);
+        if (chainLength < 0) {
+            throw new TileApplicationError(
+                    this.getRootNode(),
+                    "MCMC chain length must not be negative.",
+                    "Use a non-negative integer, for example chainLength=1000000.");
+        }
+        beastState.chainLength = chainLength;
         return null;
     }
 }
