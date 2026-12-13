@@ -23,3 +23,35 @@ jobs:
 
       - name: run tests
         run: mvn -B -pl core/java,integrations/beast3/java -am test
+
+  beastx_tests:
+    # BEAST X has no Java fallback for BEAGLE, so its tests need the native library.
+    runs-on: ubuntu-26.04        # its BEAGLE package is 4.0.1; ubuntu-24.04 only has 3.1.2
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: set up jdk x64
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'zulu'
+          architecture: x64
+          cache: maven
+
+      - name: install BEAGLE
+        run: sudo apt-get update && sudo apt-get install -y libhmsbeagle1v5
+
+      - name: install BEAST X into the local maven repository
+        run: bash integrations/beastx/install-beast-mcmc.sh
+
+      - name: check that BEAGLE loads
+        run: >
+          java -cp ~/.m2/repository/dr/beast-mcmc/10.5.0/beast-mcmc-10.5.0.jar
+          -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni beagle.BeagleFactory | grep ": CPU"
+
+      - name: run BEAST X tests
+        run: >
+          mvn -B -pl integrations/beastx/java -am test
+          "-DargLine=--enable-native-access=ALL-UNNAMED -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni -Dbeagle.resource.order=0"
