@@ -59,6 +59,15 @@ public class BeastXIntegerOperatorSelectionTest {
     }
 
     @Test
+    public void integerWithASingleAllowedValueHasNoOperator() throws Exception {
+        BeastXState state = stateFrom(
+                "NonNegativeInteger y ~ Binomial(numTrials=0, p=0.5)");
+
+        assertTrue(new OperatorBuilder().build(state).isEmpty());
+        assertXmlTags(state);
+    }
+
+    @Test
     public void boundedIntegerVectorUsesRandomWalkSwapAndUniform() {
         Parameter parameter = new Parameter.Default(new double[]{0, 1, 2});
         parameter.addBounds(new Parameter.DefaultBounds(3, 0, 3));

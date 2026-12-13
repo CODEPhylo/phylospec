@@ -106,6 +106,11 @@ public final class OperatorSelector {
 
     private static List<OperatorSpec> integerOperators(Parameter parameter, double weight) {
         List<OperatorSpec> operators = new ArrayList<>();
+        // A value with a single allowed value, such as Binomial(numTrials=0), cannot move.
+        // BEAST X rejects an integer operator on it, so it gets none.
+        if (hasSingleValue(parameter)) {
+            return operators;
+        }
         operators.add(parameterOperator(
                 OperatorSpec.Family.INTEGER_RANDOM_WALK, parameter, weight, 1.0));
 
@@ -218,6 +223,19 @@ public final class OperatorSelector {
      * A uniform integer proposal needs a real range. Integer domains without an upper limit use
      * Integer.MAX_VALUE as their bound, which is treated as unbounded here.
      */
+    private static boolean hasSingleValue(Parameter parameter) {
+        if (!hasFiniteBounds(parameter)) {
+            return false;
+        }
+        Bounds<Double> bounds = parameter.getBounds();
+        for (int index = 0; index < parameter.getDimension(); index++) {
+            if (!bounds.getLowerLimit(index).equals(bounds.getUpperLimit(index))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean hasFiniteIntegerRange(Parameter parameter) {
         if (!hasFiniteBounds(parameter)) {
             return false;
