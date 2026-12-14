@@ -5,7 +5,9 @@ with BEAST 3 (the default) or BEAST X (`--engine beastx`).
 The ZIP includes both engines' Java dependencies. The macOS Apple Silicon ZIP
 also includes BEAGLE's native CPU libraries.
 The examples demonstrate supported workflows; they do not establish support for
-every model or constitute complete scientific analyses.
+every model or constitute complete scientific analyses. What does not work yet is
+listed under
+[known issues and limitations](https://github.com/CODEPhylo/phylospec/blob/main/docs/known-issues.md).
 
 ## First run: HKY and Yule
 
