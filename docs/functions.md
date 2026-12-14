@@ -1,323 +1,750 @@
-# PhyloSpec Function Signatures
+# PhyloSpec Functions
 
-This document defines the standard functions in PhyloSpec. Each function is specified with its formal signature, parameters, return type, and constraints.
+> **Note:** This page lists the names, arguments and types of the core component library, version 2.0.0.
+> The definitions are in
+> [`phylospec-core-component-library.json`](../core/java/src/main/resources/phylospec-core-component-library.json),
+> and the website has a browsable [components page](https://codephylo.github.io/phylospec/components).
 
-## 1. Substitution Model Functions
+This page lists the 45 functions (54 signatures) of the **PhyloSpec Core** component library (version 2.0.0).
 
-These functions create rate matrices for different evolutionary models.
+A function is a generator that returns a value. The value is assigned with `=`:
 
-### 1.1 Nucleotide Models
+```phylospec
+QMatrix qMatrix = hky(kappa=2.0, baseFrequencies=[0.25, 0.25, 0.25, 0.25])
+```
 
-#### `JC69() -> QMatrix`
+See also the [distributions](distributions.md) and [types](types.md), and the [language reference](https://codephylo.github.io/phylospec/language) for the syntax.
 
-Jukes-Cantor model (equal rates).
+## Reading the signatures
 
-**Package:** `phylospec.functions.substitution`
+```
+name(required: Type, optional?: Type = default) -> ReturnType
+```
 
-*No parameters*
+- An argument marked with `?` is optional. `= default` is the value used when the argument is left out.
+- Arguments are passed by name, as in `Normal(mean=0.0, sd=1.0)`. The name can only be left out when a variable with the same name as the argument is passed, or when a single value is passed to a generator with a single required argument, as in `Exponential(1.0)`.
+- A name with several signatures is overloaded. The signature that matches the arguments of the call is used.
+- `<T>` after a name is a type parameter. It stands for the same type everywhere in the signature.
+- A constraint such as `baseFrequencies.num == 4` compares a [type property](types.md) of an argument, here the number of elements of `baseFrequencies`. The tools warn when a model violates a constraint.
 
-#### `K80(kappa: PositiveReal) -> QMatrix`
+## Contents
 
-Kimura 2-parameter model.
+- `phylospec.functions.math`: [`log`](#log), [`exp`](#exp), [`sqrt`](#sqrt), [`linspace`](#linspace), [`range`](#range), [`repeat`](#repeat), [`sum`](#sum)
+- `phylospec.functions.io`: [`fromNexus`](#fromnexus), [`fromFasta`](#fromfasta), [`fromTree`](#fromtree), [`fromCSV`](#fromcsv), [`discreteTraitsFromTaxa`](#discretetraitsfromtaxa), [`continuousTraitsFromTaxa`](#continuoustraitsfromtaxa), [`env`](#env), [`fromNewick`](#fromnewick), [`parse`](#parse)
+- `phylospec.functions.accessor`: [`taxa`](#taxa), [`taxon`](#taxon), [`numBranches`](#numbranches), [`numTaxa`](#numtaxa), [`numSites`](#numsites), [`num`](#num), [`rootAge`](#rootage), [`age`](#age), [`mrca`](#mrca), [`numRows`](#numrows), [`numCols`](#numcols), [`name`](#name), [`species`](#species)
+- `phylospec.functions.alignment`: [`subset`](#subset)
+- `phylospec.functions.substitution`: [`jc69`](#jc69), [`k80`](#k80), [`f81`](#f81), [`hky`](#hky), [`gtr`](#gtr), [`wag`](#wag), [`jtt`](#jtt), [`lg`](#lg), [`gy94`](#gy94), [`mk`](#mk)
+- `phylospec.functions.coalescent`: [`constantPopulationFunction`](#constantpopulationfunction), [`exponentialPopulationFunction`](#exponentialpopulationfunction), [`logisticPopulationFunction`](#logisticpopulationfunction), [`expansionPopulationFunction`](#expansionpopulationfunction), [`compoundPopulationFunction`](#compoundpopulationfunction)
 
-**Package:** `phylospec.functions.substitution`
+## `phylospec.functions.math`
 
-| Parameter | Type          | Description                  | Default | Required |
-|-----------|---------------|------------------------------|---------|----------|
-| `kappa`   | `PositiveReal`| Transition/transversion ratio| 2.0     | Yes      |
+### log
 
-#### `F81(baseFrequencies: Simplex) -> QMatrix`
+Natural logarithm
 
-Felsenstein 81 model.
+```
+log(x: PositiveReal, base?: Integer) -> Real
+```
 
-**Package:** `phylospec.functions.substitution`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `x` | `PositiveReal` | yes |  | Input value |
+| `base` | `Integer` | no |  | Base value |
 
-| Parameter        | Type      | Description         | Default                  | Required | Dimension |
-|------------------|-----------|---------------------|--------------------------|----------|-----------|
-| `baseFrequencies`| `Simplex` | Nucleotide frequencies | [0.25, 0.25, 0.25, 0.25] | Yes    | 4         |
+### exp
 
-#### `HKY(kappa: PositiveReal, baseFrequencies: Simplex) -> QMatrix`
+Exponential function
 
-Hasegawa-Kishino-Yano model.
+```
+exp(x: Real) -> PositiveReal
+```
 
-**Package:** `phylospec.functions.substitution`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `x` | `Real` | yes |  | Input value |
 
-| Parameter        | Type          | Description                  | Default                  | Required | Dimension |
-|------------------|---------------|------------------------------|--------------------------|----------|-----------|
-| `kappa`          | `PositiveReal`| Transition/transversion ratio| 2.0                      | Yes      | -         |
-| `baseFrequencies`| `Simplex`     | Nucleotide frequencies       | [0.25, 0.25, 0.25, 0.25] | Yes      | 4         |
+### sqrt
 
-#### `GTR(rateMatrix: Vector<Real>, baseFrequencies: Simplex) -> QMatrix`
+Square root function
 
-General Time-Reversible model.
+```
+sqrt(x: NonNegativeReal) -> NonNegativeReal
+```
 
-**Package:** `phylospec.functions.substitution`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `x` | `NonNegativeReal` | yes |  | Input value |
 
-| Parameter        | Type                    | Description         | Default                         | Required | Dimension | Constraint |
-|------------------|-------------------------|--------------------|---------------------------------|----------|-----------|------------|
-| `rateMatrix`     | `Vector<Real>`          | Relative rate parameters | [1.0, 1.0, 1.0, 1.0, 1.0, 1.0] | Yes    | 6         | positive   |
-| `baseFrequencies`| `Simplex`               | Nucleotide frequencies | [0.25, 0.25, 0.25, 0.25]     | Yes      | 4         | -          |
+### linspace
 
-### 1.2 Protein Models
+Generate a vector of evenly spaced values over a specified interval
 
-#### `WAG(baseFrequencies?: Simplex) -> QMatrix`
+```
+linspace(start: Real, end: Real, num: PositiveInteger) -> Vector<Real>
+```
 
-Whelan And Goldman model.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `start` | `Real` | yes |  | Starting value |
+| `end` | `Real` | yes |  | Ending value |
+| `num` | `PositiveInteger` | yes |  | Number of values to generate |
 
-**Package:** `phylospec.functions.substitution`
+### range
 
-| Parameter        | Type      | Description           | Default | Required | Dimension |
-|------------------|-----------|----------------------|---------|----------|-----------|
-| `baseFrequencies`| `Simplex` | Amino acid frequencies | None   | No       | 20        |
+Generate a vector of consecutive integers
 
-#### `JTT(baseFrequencies?: Simplex) -> QMatrix`
+```
+range(start: Integer, end: Integer) -> Vector<Integer>
+```
 
-Jones-Taylor-Thornton model.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `start` | `Integer` | yes |  | Starting value |
+| `end` | `Integer` | yes |  | Ending value (inclusive) |
 
-**Package:** `phylospec.functions.substitution`
+### repeat
 
-| Parameter        | Type      | Description           | Default | Required | Dimension |
-|------------------|-----------|----------------------|---------|----------|-----------|
-| `baseFrequencies`| `Simplex` | Amino acid frequencies | None   | No       | 20        |
+Create a vector by repeating a value n times
 
-#### `LG(baseFrequencies?: Simplex) -> QMatrix`
+```
+repeat<T>(value: T, num: PositiveInteger) -> Vector<T>
+```
 
-Le-Gascuel model.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `T` | yes |  | Value to repeat |
+| `num` | `PositiveInteger` | yes |  | Number of times to repeat |
 
-**Package:** `phylospec.functions.substitution`
+### sum
 
-| Parameter        | Type      | Description           | Default | Required | Dimension |
-|------------------|-----------|----------------------|---------|----------|-----------|
-| `baseFrequencies`| `Simplex` | Amino acid frequencies | None   | No       | 20        |
+Sum all elements in a vector of real numbers
 
-## 2. Rate Heterogeneity Functions
+```
+sum(vector: Vector<Real>) -> Real
+```
 
-These functions create models for variation in evolutionary rates.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `vector` | `Vector<Real>` | yes |  | Input vector |
 
-#### `DiscreteGamma(shape: PositiveReal, categories: PositiveInteger) -> Vector<Real>`
+Sum all elements in a vector of integers
 
-Discrete gamma-distributed rates across sites.
+```
+sum(vector: Vector<Integer>) -> Integer
+```
 
-**Package:** `phylospec.functions.rateheterogeneity`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `vector` | `Vector<Integer>` | yes |  | Input vector |
 
-| Parameter    | Type             | Description                | Default | Required |
-|--------------|------------------|----------------------------|---------|----------|
-| `shape`      | `PositiveReal`   | Shape parameter            | 1.0     | Yes      |
-| `categories` | `PositiveInteger`| Number of discrete categories | 4     | Yes      |
+## `phylospec.functions.io`
 
-#### `StrictClock(rate: PositiveReal, tree?: Tree) -> Vector<Real>`
+### fromNexus
 
-Strict molecular clock for branches.
+Load an alignment from Nexus file
 
-**Package:** `phylospec.functions.clock`
+```
+fromNexus(file: String, age?: Parser, speciesName?: Parser) -> Alignment<Character>
+```
 
-| Parameter | Type           | Description              | Default | Required |
-|-----------|----------------|--------------------------|---------|----------|
-| `rate`    | `PositiveReal` | Clock rate               | 1.0     | Yes      |
-| `tree`    | `Tree`         | Tree to apply clock to   | None    | No       |
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to Nexus file |
+| `age` | `Parser` | no |  | How to parse the taxon ages from the taxon names |
+| `speciesName` | `Parser` | no |  | How to parse the species names from the taxon names |
 
-#### `UncorrelatedLognormal(mean: Real, stdev: PositiveReal, tree?: Tree) -> Vector<Real>`
+File extensions: `.nex`, `.nexus`, `.nxs`
 
-UCLN clock model for branch rates.
+Load an alignment from Nexus file
 
-**Package:** `phylospec.functions.clock`
+```
+fromNexus(file: String, date?: Parser, speciesName?: Parser) -> Alignment<Character>
+```
 
-| Parameter | Type           | Description              | Default | Required |
-|-----------|----------------|--------------------------|---------|----------|
-| `mean`    | `Real`         | Mean in log space        | 0.0     | Yes      |
-| `stdev`   | `PositiveReal` | Standard deviation       | 0.5     | Yes      |
-| `tree`    | `Tree`         | Tree to apply clock to   | None    | No       |
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to Nexus file |
+| `date` | `Parser` | no |  | How to parse the absolute taxon dates from the taxon names |
+| `speciesName` | `Parser` | no |  | How to parse the species names from the taxon names |
 
-## 3. I/O Functions
+File extensions: `.nex`, `.nexus`, `.nxs`
 
-These functions handle input/output operations for phylogenetic data.
+### fromFasta
 
-#### `nexus(file: String, id?: String) -> Alignment`
+Load alignment from FASTA file
 
-Load alignment from Nexus file.
+```
+fromFasta(file: String, age?: Parser, speciesName?: Parser) -> Alignment<Character>
+```
 
-**Package:** `phylospec.functions.io`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to FASTA file |
+| `age` | `Parser` | no |  | How to parse the taxon ages from the taxon names |
+| `speciesName` | `Parser` | no |  | How to parse the species names from the taxon names |
 
-**File extensions:** `.nex`, `.nexus`, `.nxs`
+File extensions: `.fasta`, `.fas`, `.fa`
 
-| Parameter | Type     | Description                | Default | Required |
-|-----------|----------|---------------------------|---------|----------|
-| `file`    | `String` | Path to Nexus file        | None    | Yes      |
-| `id`      | `String` | Identifier for the alignment | None  | No       |
+Load alignment from FASTA file
 
-#### `fasta(file: String) -> Alignment`
+```
+fromFasta(file: String, date?: Parser, speciesName?: Parser) -> Alignment<Character>
+```
 
-Load alignment from FASTA file.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to FASTA file |
+| `date` | `Parser` | no |  | How to parse the absolute taxon dates from the taxon names |
+| `speciesName` | `Parser` | no |  | How to parse the species names from the taxon names |
 
-**Package:** `phylospec.functions.io`
+File extensions: `.fasta`, `.fas`, `.fa`
 
-**File extensions:** `.fasta`, `.fas`, `.fa`
+### fromTree
 
-| Parameter | Type     | Description        | Default | Required |
-|-----------|----------|--------------------|---------|----------|
-| `file`    | `String` | Path to FASTA file | None    | Yes      |
+Load a phylogenetic tree from Newick or Nexus file
 
-#### `phylip(file: String, interleaved?: Boolean) -> Alignment`
+```
+fromTree(file: String) -> Tree
+```
 
-Load alignment from PHYLIP file.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to tree file |
 
-**Package:** `phylospec.functions.io`
+File extensions: `.nwk`, `.newick`, `.tree`, `.tre`, `.nex`, `.nexus`
 
-**File extensions:** `.phy`, `.phylip`
+### fromCSV
 
-| Parameter    | Type      | Description                           | Default | Required |
-|--------------|-----------|---------------------------------------|---------|----------|
-| `file`       | `String`  | Path to PHYLIP file                   | None    | Yes      |
-| `interleaved`| `Boolean` | Whether the file is in interleaved format | false | No     |
+Load a CSV file
 
-## 4. Alignment Functions
+```
+fromCSV(file: String, delimiter?: String = ",", headers?: Vector<String>) -> Vector<Map<String, String>>
+```
 
-These functions operate on sequence alignments.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `file` | `String` | yes |  | Path to csv file |
+| `delimiter` | `String` | no | `","` | Delimiter string used between the columns |
+| `headers` | `Vector<String>` | no |  | Headers to use instead of the first row |
 
-#### `taxa(alignment: Alignment) -> TaxonSet`
+File extensions: `.csv`, `.tsv`
 
-Extract taxa from an alignment.
+### discreteTraitsFromTaxa
 
-**Package:** `phylospec.functions.alignment`
+Retrieves an alignment with a single trait from taxa names.
 
-| Parameter   | Type        | Description                    | Default | Required |
-|-------------|-------------|--------------------------------|---------|----------|
-| `alignment` | `Alignment` | Alignment to extract taxa from | None    | Yes      |
+```
+discreteTraitsFromTaxa(taxa: Taxa, trait: Parser) -> Alignment<Character>
+```
 
-#### `ntaxa(alignment: Alignment) -> Integer`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `taxa` | `Taxa` | yes |  | The taxa to extract the traits from |
+| `trait` | `Parser` | yes |  | How to parse the trait from the taxon names |
 
-Get number of taxa in an alignment.
+### continuousTraitsFromTaxa
 
-**Package:** `phylospec.functions.alignment`
+Retrieves an alignment with a single trait from taxa names.
 
-| Parameter   | Type        | Description                   | Default | Required |
-|-------------|-------------|-------------------------------|---------|----------|
-| `alignment` | `Alignment` | Alignment to count taxa from  | None    | Yes      |
+```
+continuousTraitsFromTaxa(taxa: Taxa, trait: Parser) -> Alignment<Real>
+```
 
-#### `nchar(alignment: Alignment) -> Integer`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `taxa` | `Taxa` | yes |  | The taxa to extract the traits from |
+| `trait` | `Parser` | yes |  | How to parse the trait from the taxon names |
 
-Get number of characters/sites in an alignment.
+### env
 
-**Package:** `phylospec.functions.alignment`
+Reads an env variable.
 
-| Parameter   | Type        | Description                        | Default | Required |
-|-------------|-------------|------------------------------------|---------|----------|
-| `alignment` | `Alignment` | Alignment to count characters from | None    | Yes      |
+```
+env(variable: String) -> String
+```
 
-#### `dataType(alignment: Alignment) -> String`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `variable` | `String` | yes |  | Name of the environment variable |
 
-Get the data type of an alignment.
+### fromNewick
 
-**Package:** `phylospec.functions.alignment`
+Parse a phylogenetic tree from Newick string
 
-| Parameter   | Type        | Description          | Default | Required |
-|-------------|-------------|----------------------|---------|----------|
-| `alignment` | `Alignment` | Alignment to query   | None    | Yes      |
+```
+fromNewick(newickString: String) -> Tree
+```
 
-#### `subset(alignment: Alignment, sites: Vector<Integer>) -> Alignment`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `newickString` | `String` | yes |  | Newick format tree string |
 
-Extract a subset of sites from an alignment.
+### parse
 
-**Package:** `phylospec.functions.alignment`
+Creates a parser to extract information out of a delimited string
 
-| Parameter   | Type              | Description            | Default | Required |
-|-------------|-------------------|------------------------|---------|----------|
-| `alignment` | `Alignment`       | Original alignment     | None    | Yes      |
-| `sites`     | `Vector<Integer>` | Site indices to extract | None    | Yes      |
+```
+parse(delimiter: String, part: PositiveInteger) -> Parser
+```
 
-## 5. Taxa Functions
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `delimiter` | `String` | yes |  | The delimiter to separate parts of the input string |
+| `part` | `PositiveInteger` | yes |  | Which part to take from the delimited input string (one-based) |
 
-These functions work with taxonomic data.
+Creates a parser to extract information out of a string using regex
 
-#### `taxonset(names: Vector<String>) -> TaxonSet`
+```
+parse(regex: String) -> Parser
+```
 
-Create a taxon set from taxon names.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `regex` | `String` | yes |  | The regex pattern with a capturing group |
 
-**Package:** `phylospec.functions.taxa`
+## `phylospec.functions.accessor`
 
-| Parameter | Type            | Description        | Default | Required |
-|-----------|-----------------|--------------------|---------|----------|
-| `names`   | `Vector<String>`| Array of taxon names | None  | Yes      |
+### taxa
 
-## 6. Tree Functions
+Extract taxa from an alignment
 
-These functions operate on phylogenetic trees.
+```
+taxa(alignment: Alignment) -> Taxa
+```
 
-#### `mrca(tree: Tree, taxa: TaxonSet) -> TreeNode`
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alignment` | `Alignment` | yes |  | Input alignment |
 
-Find most recent common ancestor of taxa.
+Extract taxa from a tree
 
-**Package:** `phylospec.functions.tree`
+```
+taxa(tree: Tree) -> Taxa
+```
 
-| Parameter | Type       | Description       | Default | Required |
-|-----------|------------|-------------------|---------|----------|
-| `tree`    | `Tree`     | Phylogenetic tree | None    | Yes      |
-| `taxa`    | `TaxonSet` | Set of taxa       | None    | Yes      |
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Input tree |
 
-#### `treeHeight(tree: Tree) -> Real`
+### taxon
 
-Get height/depth of a tree.
+Create a taxon from a name, an optional species name and an optional age
 
-**Package:** `phylospec.functions.tree`
+```
+taxon(name: String, species?: String, age?: NonNegativeReal = 0) -> Taxon
+```
 
-| Parameter | Type   | Description       | Default | Required |
-|-----------|--------|-------------------|---------|----------|
-| `tree`    | `Tree` | Phylogenetic tree | None    | Yes      |
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name` | `String` | yes |  | Taxon name |
+| `species` | `String` | no |  | Species name |
+| `age` | `NonNegativeReal` | no | `0` | The age of the sample of this taxon |
 
-## 7. Mathematical Functions
+### numBranches
 
-These functions perform mathematical operations.
+Count the number of branches in a tree
 
-#### `log(x: PositiveReal) -> Real`
+```
+numBranches(tree: Tree) -> PositiveInteger
+```
 
-Natural logarithm.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Input tree |
 
-**Package:** `phylospec.functions.math`
+### numTaxa
 
-| Parameter | Type           | Description | Default | Required |
-|-----------|----------------|-------------|---------|----------|
-| `x`       | `PositiveReal` | Input value | None    | Yes      |
+Count the number of taxa in an alignment
 
-#### `exp(x: Real) -> PositiveReal`
+```
+numTaxa(alignment: Alignment) -> PositiveInteger
+```
 
-Exponential function.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alignment` | `Alignment` | yes |  | Input alignment |
 
-**Package:** `phylospec.functions.math`
+Count the number of taxa in a tree
 
-| Parameter | Type   | Description | Default | Required |
-|-----------|--------|-------------|---------|----------|
-| `x`       | `Real` | Input value | None    | Yes      |
+```
+numTaxa(tree: Tree) -> PositiveInteger
+```
 
-## 8. Implementation Requirements
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Input tree |
 
-Language implementations must:
+### numSites
 
-1. Support all function signatures with their parameters
-2. Enforce parameter constraints
-3. Return the correct type
-4. Handle generic types appropriately
-5. Apply default values where specified
-6. Support optional parameters (marked with `?` in the type)
-7. Validate dimension constraints where specified
-8. Implement proper I/O handling for file-based functions
-9. Maintain package/namespace organization
+Count the number of sites in an alignment
 
-### 8.1 Parameter Order
+```
+numSites(alignment: Alignment) -> PositiveInteger
+```
 
-When a language uses positional parameters, they should follow the order listed in each signature.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alignment` | `Alignment` | yes |  | Input alignment |
 
-### 8.2 Optional Parameters
+Count the number of sites in a sequence
 
-Parameters with a `?` in their type or that have default values are optional. Implementations must handle their absence appropriately.
+```
+numSites<A>(sequence: Sequence<A>) -> PositiveInteger
+```
 
-### 8.3 File I/O
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `sequence` | `Sequence<A>` | yes |  | Input sequence |
 
-Functions with `ioHints` are designed to load data from files. Implementations should:
-- Validate file existence and readability
-- Support the specified file extensions
-- Handle file parsing errors gracefully
-- Return appropriate error messages for malformed files
+### num
 
-## Reference
+Count the number of elements in a vector
 
-For machine-readable definitions, see the `phylospec-model-library.json` file in the schema directory.
+```
+num<T>(vector: Vector<T>) -> NonNegativeInteger
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `vector` | `Vector<T>` | yes |  | Input vector |
+
+### rootAge
+
+Get the age of the root node in a tree
+
+```
+rootAge(tree: Tree) -> NonNegativeReal
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Input tree |
+
+### age
+
+Get the age of a taxon in a tree
+
+```
+age(node: String, tree: Tree) -> NonNegativeReal
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `node` | `String` | yes |  | Taxon name or species name |
+| `tree` | `Tree` | yes |  | Input tree |
+
+Get the age of a taxon
+
+```
+age(taxon: Taxon) -> NonNegativeReal
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `taxon` | `Taxon` | yes |  | Input taxon |
+
+### mrca
+
+Get the age of the most recent common ancestor of a clade in the tree
+
+```
+mrca(clade: Vector<String>, tree: Tree) -> NonNegativeReal
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `clade` | `Vector<String>` | yes |  | Vector with the taxon or species names of the clade |
+| `tree` | `Tree` | yes |  | Input tree |
+
+### numRows
+
+Count the number of rows in a matrix
+
+```
+numRows<T>(matrix: Matrix<T>) -> PositiveInteger
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `matrix` | `Matrix<T>` | yes |  | Input matrix |
+
+### numCols
+
+Count the number of columns in a matrix
+
+```
+numCols<T>(matrix: Matrix<T>) -> PositiveInteger
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `matrix` | `Matrix<T>` | yes |  | Input matrix |
+
+### name
+
+Get the name of a taxon
+
+```
+name(taxon: Taxon) -> String
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `taxon` | `Taxon` | yes |  | Input taxon |
+
+### species
+
+Get the species name of a taxon
+
+```
+species(taxon: Taxon) -> String
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `taxon` | `Taxon` | yes |  | Input taxon |
+
+## `phylospec.functions.alignment`
+
+### subset
+
+Extract a subset of sites from an alignment
+
+```
+subset<T>(alignment: Alignment<T>, start?: PositiveInteger, end?: PositiveInteger, codonPosition?: PositiveInteger) -> Alignment<T>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alignment` | `Alignment<T>` | yes |  | Input alignment |
+| `start` | `PositiveInteger` | no |  | Starting site position |
+| `end` | `PositiveInteger` | no |  | Ending site position (inclusive) |
+| `codonPosition` | `PositiveInteger` | no |  | Codon position to extract (1, 2, or 3) |
+
+Constraints: `start.value <= alignment.numSites`, `end.value <= alignment.numSites`, `start.value <= end.value`, `codonPosition.value <= 3`
+
+## `phylospec.functions.substitution`
+
+### jc69
+
+Jukes-Cantor model (equal rates)
+
+```
+jc69() -> QMatrix
+```
+
+### k80
+
+Kimura 2-parameter model
+
+```
+k80(kappa: PositiveReal) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `kappa` | `PositiveReal` | yes |  | Transition/transversion ratio |
+
+### f81
+
+Felsenstein 81 model
+
+```
+f81(baseFrequencies: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `baseFrequencies` | `Simplex` | yes |  | Nucleotide frequencies |
+
+Constraints: `baseFrequencies.num == 4`
+
+### hky
+
+Hasegawa-Kishino-Yano model
+
+```
+hky(kappa: PositiveReal, baseFrequencies: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `kappa` | `PositiveReal` | yes |  | Transition/transversion ratio |
+| `baseFrequencies` | `Simplex` | yes |  | Nucleotide frequencies |
+
+Constraints: `baseFrequencies.num == 4`
+
+### gtr
+
+General Time-Reversible model
+
+```
+gtr(rateAC: PositiveReal, rateAG: PositiveReal, rateAT: PositiveReal, rateCG: PositiveReal, rateCT: PositiveReal, rateGT: PositiveReal, baseFrequencies: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rateAC` | `PositiveReal` | yes |  | Relative exchangeability between A and C |
+| `rateAG` | `PositiveReal` | yes |  | Relative exchangeability between A and G |
+| `rateAT` | `PositiveReal` | yes |  | Relative exchangeability between A and T |
+| `rateCG` | `PositiveReal` | yes |  | Relative exchangeability between C and G |
+| `rateCT` | `PositiveReal` | yes |  | Relative exchangeability between C and T |
+| `rateGT` | `PositiveReal` | yes |  | Relative exchangeability between G and T |
+| `baseFrequencies` | `Simplex` | yes |  | Nucleotide frequencies |
+
+Constraints: `baseFrequencies.num == 4`
+
+General Time-Reversible model with joint relative rates
+
+```
+gtr(relativeRates: Simplex, baseFrequencies: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `relativeRates` | `Simplex` | yes |  | Relative substitution rates in AC, AG, AT, CG, CT, GT order |
+| `baseFrequencies` | `Simplex` | yes |  | Nucleotide frequencies |
+
+Constraints: `relativeRates.num == 6`, `baseFrequencies.num == 4`
+
+### wag
+
+Whelan And Goldman model
+
+```
+wag(baseFrequencies?: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `baseFrequencies` | `Simplex` | no |  | Amino acid frequencies |
+
+Constraints: `baseFrequencies.num == 20`
+
+### jtt
+
+Jones-Taylor-Thornton model
+
+```
+jtt(baseFrequencies?: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `baseFrequencies` | `Simplex` | no |  | Amino acid frequencies |
+
+Constraints: `baseFrequencies.num == 20`
+
+### lg
+
+Le-Gascuel model
+
+```
+lg(baseFrequencies?: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `baseFrequencies` | `Simplex` | no |  | Amino acid frequencies |
+
+Constraints: `baseFrequencies.num == 20`
+
+### gy94
+
+The M0 (GY94) codon substitution model
+
+```
+gy94(kappa: PositiveReal, omega: PositiveReal, baseFrequencies: Simplex) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `kappa` | `PositiveReal` | yes |  | The transition-transversion rate ratio |
+| `omega` | `PositiveReal` | yes |  | The dN / dS rate ratio |
+| `baseFrequencies` | `Simplex` | yes |  | Stationary codon frequencies |
+
+Constraints: `baseFrequencies.num == 61`
+
+### mk
+
+The Lewis-Mk model for discrete traits
+
+```
+mk(rate?: PositiveReal = 1) -> QMatrix
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rate` | `PositiveReal` | no | `1` | The expected rate of change |
+
+## `phylospec.functions.coalescent`
+
+### constantPopulationFunction
+
+A population function of a constant population
+
+```
+constantPopulationFunction(populationSize: PositiveReal) -> PopulationFunction
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSize` | `PositiveReal` | yes |  | Effective population size |
+
+### exponentialPopulationFunction
+
+A population function of a exponentially growing population
+
+```
+exponentialPopulationFunction(populationSize: PositiveReal, growthRate: Real, ancestralPopulationSize?: PositiveReal) -> PopulationFunction
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSize` | `PositiveReal` | yes |  | Present-day population size |
+| `growthRate` | `Real` | yes |  | The exponent of the exponential growth |
+| `ancestralPopulationSize` | `PositiveReal` | no |  | Optional ancestral population size |
+
+### logisticPopulationFunction
+
+A population function of a logistically growing population
+
+```
+logisticPopulationFunction(inflectionAge: NonNegativeReal, carryingCapacity: PositiveReal, growthRate: Real) -> PopulationFunction
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `inflectionAge` | `NonNegativeReal` | yes |  | The age of the inflection point t50 |
+| `carryingCapacity` | `PositiveReal` | yes |  | The carrying capacity K |
+| `growthRate` | `Real` | yes |  | The logistic growth rate |
+
+### expansionPopulationFunction
+
+A population function with constant recent size followed by exponential expansion
+
+```
+expansionPopulationFunction(populationSize: PositiveReal, growthRate: PositiveReal, transitionAge: NonNegativeReal, ancestralPopulationSize?: PositiveReal) -> PopulationFunction
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSize` | `PositiveReal` | yes |  | Present-day population size |
+| `growthRate` | `PositiveReal` | yes |  | Exponential growth rate |
+| `transitionAge` | `NonNegativeReal` | yes |  | Age at which exponential growth begins |
+| `ancestralPopulationSize` | `PositiveReal` | no |  | Optional ancestral population size |
+
+Constraints: `ancestralPopulationSize.value < populationSize.value`
+
+### compoundPopulationFunction
+
+Combines several population functions in a piece-wise manner
+
+```
+compoundPopulationFunction(functions: Vector<PopulationFunction>, changeTimes: Vector<PositiveReal>) -> PopulationFunction
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `functions` | `Vector<PopulationFunction>` | yes |  | The population functions to combine |
+| `changeTimes` | `Vector<PositiveReal>` | yes |  | The change times |

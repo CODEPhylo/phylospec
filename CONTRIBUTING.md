@@ -45,6 +45,17 @@ The PhyloSpec specification is the core of the project. Changes to the specifica
 - Reference any related issues
 - Describe your changes in detail
 
+## Building and Testing
+
+You need Java 25 and Maven. Run the commands from the repository root.
+
+- Core and BEAST 3: `mvn -pl core/java,integrations/beast3/java -am test`
+- BEAST X: its tests need the BEAST X jar and the native BEAGLE library. See the
+  [BEAST X README](integrations/beastx/README.md) for the setup and the test command.
+- Formatting: `sh scripts/format.sh` (see [Code Formatting](README.md#code-formatting)).
+
+Limitations that are already known are listed in [docs/known-issues.md](docs/known-issues.md).
+
 ## Documentation Standards
 
 When contributing to documentation:
@@ -62,7 +73,8 @@ When modifying schema files:
 - Validate schema files against the JSON Schema standard
 - Ensure backward compatibility when possible
 - Update version numbers according to semantic versioning
-- Update all affected examples and documentation
+- Update all affected examples and documentation, including [docs/types.md](docs/types.md),
+  [docs/distributions.md](docs/distributions.md) and [docs/functions.md](docs/functions.md)
 
 ## Versioning Policy
 

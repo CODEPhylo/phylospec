@@ -34,9 +34,55 @@ Once BEAST X is installed locally:
 mvn -pl integrations/beastx/java -am compile
 ```
 
-## Beagle
+## BEAGLE
 
-For Beagle to work, you generally have two options:
+BEAST X computes sequence likelihoods with the native
+[BEAGLE](https://github.com/beagle-dev/beagle-lib) library. The BEAST X jar only
+contains BEAGLE's Java wrapper, and unlike BEAST 3, BEAST X has no Java fallback.
+Without the native library:
 
-- Add the library to `PATH`,
-- Specify the library path in the VM options of the run config (e.g. `-Djava.library.path=/usr/local/lib` on macOS).
+- `check --engine beastx` still works,
+- `export --engine beastx` and `run --engine beastx` fail with
+  `No acceptable BEAGLE library plugins found`,
+- tests that build a likelihood fail or are skipped.
+
+### Install
+
+Install BEAGLE 4:
+
+| Platform | Command | Library directory |
+| --- | --- | --- |
+| macOS (Homebrew) | `brew install beagle` | `$(brew --prefix)/lib` |
+| Ubuntu 26.04 | `sudo apt-get install libhmsbeagle1v5` | `/usr/lib/x86_64-linux-gnu/jni` |
+
+Ubuntu 24.04 and older only package BEAGLE 3, which has not been tested with this
+module. Windows has not been tested either.
+
+Java does not search these directories by default, so pass the library directory
+with `-Djava.library.path`, as shown below.
+
+### Check that BEAGLE loads
+
+```sh
+java --enable-native-access=ALL-UNNAMED \
+    -cp ~/.m2/repository/dr/beast-mcmc/10.5.0/beast-mcmc-10.5.0.jar \
+    -Djava.library.path="$(brew --prefix)/lib" beagle.BeagleFactory
+```
+
+When the library is found, the output lists `0 : CPU (...)` under
+`BEAGLE resources available:`. An empty list means it was not found.
+
+### Run the tests
+
+```sh
+mvn -pl integrations/beastx/java -am test \
+    "-DargLine=--enable-native-access=ALL-UNNAMED -Djava.library.path=$(brew --prefix)/lib -Dbeagle.resource.order=0"
+```
+
+`-Dbeagle.resource.order=0` selects the CPU resource, so the tests do not depend
+on a GPU. On Linux, replace `$(brew --prefix)/lib` with the library directory from
+the table above. In an IDE, add the same three options to the VM options of the
+run configuration.
+
+The macOS Apple Silicon CLI ZIP includes its own BEAGLE build, so its users do not
+need to install BEAGLE (see the [CLI guide](../../docs/beast3-cli.md)).
