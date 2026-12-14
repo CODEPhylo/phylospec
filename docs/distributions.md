@@ -1,320 +1,653 @@
-# PhyloSpec Distribution Signatures
+# PhyloSpec Distributions
 
-This document defines the standard probability distributions in PhyloSpec. Each distribution is specified with its formal signature, parameters, return type, and constraints.
+> **Note:** This page lists the names, arguments and types of the core component library, version 2.0.0.
+> The definitions are in
+> [`phylospec-core-component-library.json`](../core/java/src/main/resources/phylospec-core-component-library.json),
+> and the website has a browsable [components page](https://codephylo.github.io/phylospec/components).
 
-## 1. Statistical Distributions
+This page lists the 35 distributions (43 signatures) of the **PhyloSpec Core** component library (version 2.0.0).
 
-### 1.1 Core Continuous Distributions
+A distribution is a generator that returns a `Distribution<T>`. A random variable of type `T` is drawn from it with `~`:
 
-#### `Normal(mean: Real, sd: PositiveReal) ~ Real`
-
-Normal (Gaussian) distribution.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description              | Default | Required |
-|-----------|---------------|--------------------------|---------|----------|
-| `mean`    | `Real`        | Mean of the distribution | 0.0     | Yes      |
-| `sd`      | `PositiveReal`| Standard deviation       | 1.0     | Yes      |
-
-#### `LogNormal(meanlog: Real, sdlog: PositiveReal) ~ PositiveReal`
-
-Log-normal distribution for positive real values.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description                  | Default | Required |
-|-----------|---------------|------------------------------|---------|----------|
-| `meanlog` | `Real`        | Mean of the distribution in log space | 0.0 | Yes |
-| `sdlog`   | `PositiveReal`| Standard deviation in log space | 1.0  | Yes      |
-
-#### `Gamma(shape: PositiveReal, rate: PositiveReal) ~ PositiveReal`
-
-Gamma distribution for positive real values.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description        | Default | Required |
-|-----------|---------------|--------------------|---------|----------|
-| `shape`   | `PositiveReal`| Shape parameter    | 1.0     | Yes      |
-| `rate`    | `PositiveReal`| Rate parameter     | 1.0     | Yes      |
-
-#### `Beta(alpha: PositiveReal, beta: PositiveReal) ~ Probability`
-
-Beta distribution for values in (0,1).
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description        | Default | Required |
-|-----------|---------------|--------------------|---------|----------|
-| `alpha`   | `PositiveReal`| Alpha parameter    | 1.0     | Yes      |
-| `beta`    | `PositiveReal`| Beta parameter     | 1.0     | Yes      |
-
-#### `Exponential(rate: PositiveReal) ~ PositiveReal`
-
-Exponential distribution for rate parameters.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description        | Default | Required |
-|-----------|---------------|--------------------|---------|----------|
-| `rate`    | `PositiveReal`| Rate parameter     | 1.0     | Yes      |
-
-#### `Uniform(lower: Real, upper: Real) ~ Real`
-
-Uniform distribution for bounded values.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type          | Description        | Default | Required |
-|-----------|---------------|--------------------|---------|----------|
-| `lower`   | `Real`        | Lower bound        | None    | Yes      |
-| `upper`   | `Real`        | Upper bound        | None    | Yes      |
-
-### 1.2 Multivariate Distributions
-
-#### `Dirichlet(alpha: Vector<Real>) ~ Simplex`
-
-Dirichlet distribution for probability vectors.
-
-**Package:** `phylospec.distributions`
-
-| Parameter | Type             | Description              | Default            | Required | Constraint | Dimension |
-|-----------|------------------|--------------------------|--------------------|----------|------------|-----------|
-| `alpha`   | `Vector<Real>`   | Concentration parameters | [1.0, 1.0, 1.0, 1.0] | Yes    | positive   | target.dimension |
-
-**Indexing**: The resulting Simplex can be indexed to access individual probabilities:
-```
-Simplex pi ~ Dirichlet([1.0, 1.0, 1.0, 1.0]);
-Probability p = pi[0];  // Access first probability
+```phylospec
+PositiveReal kappa ~ LogNormal(logMean=1.0, logSd=0.5)
 ```
 
-#### `MultivariateNormal(mean: Vector<Real>, covariance: Matrix<Real>) ~ Vector<Real>`
+See also the [functions](functions.md) and [types](types.md), and the [language reference](https://codephylo.github.io/phylospec/language) for the syntax.
 
-Multivariate normal for correlated values.
-
-**Package:** `phylospec.distributions`
-
-| Parameter    | Type             | Description       | Default | Required | Dimension |
-|--------------|------------------|-------------------|---------|----------|-----------|
-| `mean`       | `Vector<Real>`   | Mean vector       | None    | Yes      | target.dimension |
-| `covariance` | `Matrix<Real>`   | Covariance matrix | None    | Yes      | target.dimension |
-
-## 2. Tree Distributions
-
-### 2.1 Tree Priors
-
-#### `Yule(birthRate: PositiveReal, taxa?: TaxonSet) ~ Tree`
-
-Yule pure-birth process for trees.
-
-**Package:** `phylospec.distributions.tree`
-
-| Parameter    | Type          | Description              | Default | Required |
-|--------------|---------------|--------------------------|---------|----------|
-| `birthRate`  | `PositiveReal`| Birth rate parameter     | 1.0     | Yes      |
-| `taxa`       | `TaxonSet`    | Taxa for the tree        | None    | No       |
-
-#### `BirthDeath(birthRate: PositiveReal, deathRate: PositiveReal, rootHeight?: PositiveReal, taxa?: TaxonSet) ~ Tree`
-
-Birth-death process for trees.
-
-**Package:** `phylospec.distributions.tree`
-
-| Parameter    | Type               | Description              | Default | Required |
-|--------------|--------------------|--------------------------|---------|----------|
-| `birthRate`  | `PositiveReal`     | Birth rate parameter     | None    | Yes      |
-| `deathRate`  | `PositiveReal`     | Death rate parameter     | None    | Yes      |
-| `rootHeight` | `PositiveReal`     | Height of the tree root  | None    | No       |
-| `taxa`       | `TaxonSet`         | Taxa for the tree        | None    | No       |
-
-#### `Coalescent(populationSize: PositiveReal, taxa?: TaxonSet) ~ Tree`
-
-Coalescent process for population genetics.
-
-**Package:** `phylospec.distributions.tree`
-
-| Parameter       | Type            | Description                   | Default | Required |
-|-----------------|-----------------|-------------------------------|---------|----------|
-| `populationSize`| `PositiveReal`  | Effective population size     | 1.0     | Yes      |
-| `taxa`          | `TaxonSet`      | Taxa for the tree             | None    | No       |
-
-#### `FossilBirthDeath(birthRate: PositiveReal, deathRate: NonNegativeReal, samplingRate: NonNegativeReal, rho?: Probability, origin?: PositiveReal, taxa?: TaxonSet) ~ TimeTree`
-
-Birth-death process with fossil sampling.
-
-**Package:** `phylospec.distributions.tree`
-
-| Parameter      | Type               | Description                           | Default | Required |
-|----------------|--------------------|---------------------------------------|---------|----------|
-| `birthRate`    | `PositiveReal`     | Birth (speciation) rate               | None    | Yes      |
-| `deathRate`    | `NonNegativeReal`  | Death (extinction) rate               | None    | Yes      |
-| `samplingRate` | `NonNegativeReal`  | Rate of fossil sampling               | None    | Yes      |
-| `rho`          | `Probability`      | Probability of sampling at present    | 1.0     | No       |
-| `origin`       | `PositiveReal`     | Time of origin                        | None    | No       |
-| `taxa`         | `TaxonSet`         | Taxa for the tree (including fossils) | None    | No       |
-
-## 3. Sequence Evolution Distributions
-
-### 3.1 Phylogenetic Processes
-
-#### `PhyloCTMC(tree: Tree, Q: QMatrix, siteRates?: Vector<Real>, branchRates?: Vector<Real>) ~ Alignment`
-
-Phylogenetic continuous-time Markov chain.
-
-**Package:** `phylospec.distributions.sequence`
-
-| Parameter     | Type                    | Description                         | Default | Required | Constraint | Dimension |
-|---------------|-------------------------|-------------------------------------|---------|----------|------------|-----------|
-| `tree`        | `Tree`                  | Phylogenetic tree                   | None    | Yes      | -          | -         |
-| `Q`           | `QMatrix`               | Rate matrix                         | None    | Yes      | -          | -         |
-| `siteRates`   | `Vector<Real>`          | Rate heterogeneity across sites     | None    | No       | positive   | target.nchar |
-| `branchRates` | `Vector<Real>`          | Rate heterogeneity across branches  | None    | No       | positive   | 2 * target.ntax - 2 |
-
-#### `PhyloBM(tree: Tree, sigma: PositiveReal, rootValue: Real) ~ Vector<Real>`
-
-Phylogenetic Brownian motion for the continuous evolution of a single trait.
-
-**Package:** `phylospec.distributions.continuous`
-
-| Parameter    | Type          | Description              | Default | Required |
-|--------------|---------------|--------------------------|---------|----------|
-| `tree`       | `Tree`        | Phylogenetic tree        | None    | Yes      |
-| `sigma`      | `PositiveReal`| Rate of evolution        | 1.0     | Yes      |
-| `rootValue`  | `Real`        | Trait value at the root  | 0.0     | Yes      |
-
-#### `PhyloOU(tree: Tree, sigma: PositiveReal, alpha: PositiveReal, optimum: Real) ~ Vector<Real>`
-
-Phylogenetic Ornstein-Uhlenbeck process for a univariate trait with selection.
-
-**Package:** `phylospec.distributions.continuous`
-
-| Parameter   | Type          | Description              | Default | Required |
-|-------------|---------------|--------------------------|---------|----------|
-| `tree`      | `Tree`        | Phylogenetic tree        | None    | Yes      |
-| `sigma`     | `PositiveReal`| Rate of random evolution | 1.0     | Yes      |
-| `alpha`     | `PositiveReal`| Selection strength       | 1.0     | Yes      |
-| `optimum`   | `Real`        | Optimal trait value      | 0.0     | Yes      |
-
-## 4. Special Distributions
-
-#### `IID<T>(base: Distribution<T>, n: PositiveInteger) ~ Vector<T>`
-
-Vector of independent and identically distributed random variables.
-
-**Package:** `phylospec.distributions`
-
-**Type Parameters:** `T` - The type of elements generated
-
-**Primary Argument:** `x: Vector<T>` - Vector of IID random variables
-
-| Parameter | Type                | Description                      | Default | Required |
-|-----------|---------------------|----------------------------------|---------|----------|
-| `base`    | `Distribution<T>`   | Base distribution for each component | None | Yes      |
-| `n`       | `PositiveInteger`   | Number of independent draws      | None    | Yes      |
-
-Example usage:
-```
-Vector<Real> x ~ IID(Normal(0, 1), 10);  // 10 independent standard normals
-Vector<PositiveReal> rates ~ IID(Gamma(2, 2), 100);  // 100 independent gamma values
-```
-
-#### `Mixture<T>(components: List<Distribution<T>>, weights: Simplex) ~ T`
-
-Mixture of distributions with the same return type.
-
-**Package:** `phylospec.distributions.mixture`
-
-**Type Parameters:** `T` - The type generated by all component distributions
-
-| Parameter    | Type                        | Description                                  | Default | Required | Dimension |
-|--------------|----------------------------|----------------------------------------------|---------|----------|-----------|
-| `components` | `List<Distribution<T>>`    | Component distributions that all generate type T | None | Yes      | -         |
-| `weights`    | `Simplex`                  | Mixture weights for each component           | None    | Yes      | components.length |
-
-Example usage:
-```
-// Mixture of two normal distributions
-Real x ~ Mixture([Normal(-2, 1), Normal(2, 1)], [0.3, 0.7]);
-
-// Mixture of three exponential distributions
-PositiveReal rate ~ Mixture([Exponential(1), Exponential(5), Exponential(10)], [0.2, 0.5, 0.3]);
-```
-
-## 5. Distribution Object Constructors
-
-Each distribution also has a corresponding constructor function that creates a distribution object rather than sampling a value. These constructors have the same names and parameters as their sampling counterparts but return distribution objects:
-
-- `Normal(mean: Real, sd: PositiveReal) -> Normal` - Returns a Normal distribution object
-- `Gamma(shape: PositiveReal, rate: PositiveReal) -> Gamma` - Returns a Gamma distribution object
-- `Coalescent(populationSize: PositiveReal, taxa?: TaxonSet) -> Coalescent` - Returns a Coalescent distribution object
-
-These distribution objects can be used as arguments to other distributions or functions, such as:
-```
-Distribution<Real> prior = Normal(0, 1);
-Vector<Real> x ~ IID(prior, 10);
-```
-
-## 6. Special Cases and Usage Notes
-
-### 6.1 Indexing Distribution Results
-
-When a distribution returns an indexable type, elements can be accessed directly:
+## Reading the signatures
 
 ```
-// Simplex from Dirichlet
-Simplex pi ~ Dirichlet([1.0, 1.0, 1.0, 1.0]);
-Probability freqA = pi[0];  // First element
-
-// Vector from MultivariateNormal
-Vector<Real> x ~ MultivariateNormal(mu, Sigma);
-Real x1 = x[0];  // First component
-
-// Vector from PhyloBM
-Vector<Real> traits ~ PhyloBM(tree, sigma, rootValue);
-Real humanTrait = traits[0];  // Trait value for first taxon
+name(required: Type, optional?: Type = default) -> ReturnType
 ```
 
-### 6.2 Dimension Expressions
+- An argument marked with `?` is optional. `= default` is the value used when the argument is left out.
+- Arguments are passed by name, as in `Normal(mean=0.0, sd=1.0)`. The name can only be left out when a variable with the same name as the argument is passed, or when a single value is passed to a generator with a single required argument, as in `Exponential(1.0)`.
+- A name with several signatures is overloaded. The signature that matches the arguments of the call is used.
+- `<T>` after a name is a type parameter. It stands for the same type everywhere in the signature.
+- A constraint such as `baseFrequencies.num == 4` compares a [type property](types.md) of an argument, here the number of elements of `baseFrequencies`. The tools warn when a model violates a constraint.
 
-Some distributions use dimension expressions to ensure compatibility:
+## Contents
 
-- `target.dimension` - Refers to the dimension of the variable being sampled
-- `target.nchar` - For alignments, the number of characters/sites
-- `target.ntax` - For alignments or trees, the number of taxa
-- `2 * target.ntax - 2` - Number of branches in a rooted tree
-- `components.length` - Length of the components list (for mixtures)
+- `phylospec.distributions`: [`IID`](#iid), [`Mixture`](#mixture), [`Truncated`](#truncated), [`Offset`](#offset), [`Normal`](#normal), [`LogNormal`](#lognormal), [`Gamma`](#gamma), [`DiscreteGamma`](#discretegamma), [`Beta`](#beta), [`Exponential`](#exponential), [`Uniform`](#uniform), [`DiscreteUniform`](#discreteuniform), [`Cauchy`](#cauchy), [`Dirichlet`](#dirichlet), [`WeightedDirichlet`](#weighteddirichlet), [`MultivariateNormal`](#multivariatenormal), [`Bernoulli`](#bernoulli), [`Categorical`](#categorical), [`Binomial`](#binomial), [`Multinomial`](#multinomial), [`RandomComposition`](#randomcomposition), [`Geometric`](#geometric), [`Poisson`](#poisson), [`ExponentialMarkovChain`](#exponentialmarkovchain)
+- `phylospec.distributions.tree`: [`Yule`](#yule), [`BirthDeath`](#birthdeath), [`Coalescent`](#coalescent), [`SkylineCoalescent`](#skylinecoalescent), [`FossilizedBirthDeath`](#fossilizedbirthdeath)
+- `phylospec.distributions.sequence`: [`PhyloCTMC`](#phyloctmc)
+- `phylospec.distributions.continuous`: [`PhyloBM`](#phylobm), [`PhyloOU`](#phyloou)
+- `phylospec.distributions.clock`: [`StrictClock`](#strictclock), [`RelaxedClock`](#relaxedclock)
+- `phylospec.distributions.siterates`: [`DiscreteGammaInv`](#discretegammainv)
 
-### 6.3 Primary Arguments
+## `phylospec.distributions`
 
-Some distributions define a "primary argument" which represents the random variable being modeled. This is mainly for documentation purposes and does not affect usage. For example, the `IID` distribution has `x: Vector<T>` as its primary argument, indicating that it models a vector of IID random variables.
+### IID
 
-## 7. Implementation Requirements
+Vector of independent and identically distributed random variables
 
-Language implementations must:
+```
+IID<T>(base: Distribution<T>, num: PositiveInteger) -> Distribution<Vector<T>>
+```
 
-1. Support all required parameters with their appropriate types
-2. Correctly handle optional parameters and default values
-3. Enforce parameter constraints
-4. Return values of the correct type
-5. Support type parameterization for generic distributions (`IID<T>`, `Mixture<T>`)
-6. Evaluate dimension expressions correctly
-7. Allow indexing of returned collection types where appropriate
-8. Implement both sampling (`~`) and constructor forms
-9. Maintain proper package/namespace organization
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `base` | `Distribution<T>` | yes |  | Base distribution for each component |
+| `num` | `PositiveInteger` | yes |  | Number of independent draws |
 
-### 7.1 Parameter Order
+### Mixture
 
-When a language uses positional parameters, they should follow the order listed in each signature.
+Mixture of distributions with the same return type
 
-### 7.2 Optional Parameters
+```
+Mixture<T>(components: Vector<Distribution<T>>, weights: Simplex) -> Distribution<T>
+```
 
-Parameters marked with `?` or that have default values are optional. Implementations must handle their absence appropriately.
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `components` | `Vector<Distribution<T>>` | yes |  | Component distributions that all generate type T |
+| `weights` | `Simplex` | yes |  | Mixture weights for each component |
 
-### 7.3 Type Safety
+Constraints: `components.num == weights.num`
 
-Generic distributions must ensure type consistency. For example, all components in a `Mixture<T>` must generate the same type `T`.
+### Truncated
 
-## Reference
+Truncated version of the given distribution on reals
 
-For machine-readable definitions, see the `phylospec-model-library.json` file in the schema directory.
+```
+Truncated<T>(base: Distribution<Real>, lower?: T = -Inf, upper?: T = +Inf) -> Distribution<T>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `base` | `Distribution<Real>` | yes |  | The base distribution to truncate |
+| `lower` | `T` | no | `-Inf` | Lower bound |
+| `upper` | `T` | no | `+Inf` | Upper bound |
+
+Constraints: `lower.value <= upper.value`
+
+### Offset
+
+Offset version of the given distribution on reals
+
+```
+Offset(base: Distribution<Real>, offset: Real) -> Distribution<Real>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `base` | `Distribution<Real>` | yes |  | The base distribution to offset |
+| `offset` | `Real` | yes |  | How much to offset the distribution |
+
+### Normal
+
+Normal (Gaussian) distribution
+
+```
+Normal(mean: Real, sd: PositiveReal) -> Distribution<Real>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mean` | `Real` | yes |  | Mean of the distribution |
+| `sd` | `PositiveReal` | yes |  | Standard deviation |
+
+### LogNormal
+
+Log-normal distribution for positive real values
+
+```
+LogNormal(logMean: Real, logSd: PositiveReal) -> Distribution<PositiveReal>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `logMean` | `Real` | yes |  | Mean of the distribution in log space |
+| `logSd` | `PositiveReal` | yes |  | Standard deviation in log space |
+
+Log-normal distribution for positive real values
+
+```
+LogNormal(mean: PositiveReal, logSd: PositiveReal) -> Distribution<PositiveReal>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mean` | `PositiveReal` | yes |  | Mean of the distribution in real space |
+| `logSd` | `PositiveReal` | yes |  | Standard deviation in log space |
+
+### Gamma
+
+Gamma distribution for positive real values
+
+```
+Gamma(shape: PositiveReal, rate: PositiveReal) -> Distribution<PositiveReal>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `shape` | `PositiveReal` | yes |  | Shape parameter |
+| `rate` | `PositiveReal` | yes |  | Rate parameter |
+
+### DiscreteGamma
+
+Discrete gamma-distributed variable with mean 1.0 (equal shape and rate)
+
+```
+DiscreteGamma(shape: PositiveReal, numCategories: PositiveInteger) -> Distribution<Real>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `shape` | `PositiveReal` | yes |  | Shape parameter |
+| `numCategories` | `PositiveInteger` | yes |  | Number of discrete categories |
+
+### Beta
+
+Beta distribution for values in (0,1)
+
+```
+Beta(alpha: PositiveReal, beta: PositiveReal) -> Distribution<Probability>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alpha` | `PositiveReal` | yes |  | Alpha parameter |
+| `beta` | `PositiveReal` | yes |  | Beta parameter |
+
+### Exponential
+
+Exponential distribution for rate parameters
+
+```
+Exponential(rate: PositiveReal) -> Distribution<PositiveReal>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rate` | `PositiveReal` | yes |  | Positive rate parameter (lambda), equal to the reciprocal of the distribution mean |
+
+### Uniform
+
+Uniform distribution for bounded values
+
+```
+Uniform(lower: Real, upper: Real) -> Distribution<Real>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `lower` | `Real` | yes |  | Lower bound |
+| `upper` | `Real` | yes |  | Upper bound |
+
+Constraints: `lower.value <= upper.value`
+
+### DiscreteUniform
+
+Uniform distribution of integers for bounded values
+
+```
+DiscreteUniform(lower: Integer, upper: Integer) -> Distribution<Integer>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `lower` | `Integer` | yes |  | Lower bound |
+| `upper` | `Integer` | yes |  | Upper bound |
+
+Constraints: `lower.value <= upper.value`
+
+### Cauchy
+
+Cauchy distribution
+
+```
+Cauchy(location: Real, scale: PositiveReal) -> Distribution<Real>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `location` | `Real` | yes |  | Location parameter |
+| `scale` | `PositiveReal` | yes |  | Scale parameter |
+
+### Dirichlet
+
+Dirichlet distribution for probability vectors
+
+```
+Dirichlet(concentration: Vector<Real>) -> Distribution<Simplex>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `concentration` | `Vector<Real>` | yes |  | Concentration parameters |
+
+### WeightedDirichlet
+
+Draw p from Dirichlet(concentration) and return x[i] = mean * sum(weights) * p[i] / weights[i]. The weighted mean of x is mean.
+
+```
+WeightedDirichlet(concentration: Vector<PositiveReal>, weights: Vector<PositiveReal>, mean?: PositiveReal = 1) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `concentration` | `Vector<PositiveReal>` | yes |  | Positive Dirichlet concentration parameters |
+| `weights` | `Vector<PositiveReal>` | yes |  | Positive weights, such as partition site counts |
+| `mean` | `PositiveReal` | no | `1` | Weighted mean of the generated values |
+
+Constraints: `concentration.num == weights.num`, `concentration.num > 0`
+
+Draw p from Dirichlet(concentration) and return x[i] = mean * sum(weights) * p[i] / weights[i]. The weighted mean of x is mean.
+
+```
+WeightedDirichlet(concentration: Vector<PositiveReal>, weights: Vector<PositiveInteger>, mean?: PositiveReal = 1) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `concentration` | `Vector<PositiveReal>` | yes |  | Positive Dirichlet concentration parameters |
+| `weights` | `Vector<PositiveInteger>` | yes |  | Positive integer weights, such as partition site counts |
+| `mean` | `PositiveReal` | no | `1` | Weighted mean of the generated values |
+
+Constraints: `concentration.num == weights.num`, `concentration.num > 0`
+
+### MultivariateNormal
+
+Multivariate normal for correlated values
+
+```
+MultivariateNormal(mean: Vector<Real>, covariance: Matrix<Real>) -> Distribution<Vector<Real>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `mean` | `Vector<Real>` | yes |  | Mean vector |
+| `covariance` | `Matrix<Real>` | yes |  | Covariance matrix |
+
+Constraints: `mean.num == covariance.numCols`, `mean.num == covariance.numRows`
+
+### Bernoulli
+
+Bernoulli distribution (either false or true)
+
+```
+Bernoulli(p: Real) -> Distribution<Boolean>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `p` | `Real` | yes |  | Probability of success |
+
+### Categorical
+
+Categorical distribution
+
+```
+Categorical(probabilities: Simplex) -> Distribution<PositiveInteger>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `probabilities` | `Simplex` | yes |  | Success probabilities |
+
+### Binomial
+
+Binomial distribution (number of successes)
+
+```
+Binomial(numTrials: NonNegativeInteger, p: Probability) -> Distribution<NonNegativeInteger>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `numTrials` | `NonNegativeInteger` | yes |  | Number of trials |
+| `p` | `Probability` | yes |  | Probability of success |
+
+### Multinomial
+
+Multinomial distribution
+
+```
+Multinomial(numTrials: NonNegativeInteger, numEvents: PositiveInteger, probabilities: Simplex) -> Distribution<NonNegativeInteger>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `numTrials` | `NonNegativeInteger` | yes |  | Number of trials |
+| `numEvents` | `PositiveInteger` | yes |  | Number of possible events |
+| `probabilities` | `Simplex` | yes |  | The probabilities of each event |
+
+Constraints: `numEvents.value == probabilities.num`
+
+### RandomComposition
+
+Uniform distribution over the compositions of total into numParts positive integers (vectors of positive integers that sum to total)
+
+```
+RandomComposition(total: Integer, numParts: PositiveInteger) -> Distribution<Vector<PositiveInteger>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `total` | `Integer` | yes |  | The integer to be split, e.g. the number of coalescent events |
+| `numParts` | `PositiveInteger` | yes |  | The number of positive parts |
+
+Constraints: `numParts.value <= total.value`
+
+### Geometric
+
+Geometric distribution (number of failures before the first success)
+
+```
+Geometric(p: Probability) -> Distribution<NonNegativeInteger>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `p` | `Probability` | yes |  | Probability of success |
+
+### Poisson
+
+Poisson distribution
+
+```
+Poisson(rate: PositiveReal) -> Distribution<NonNegativeInteger>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rate` | `PositiveReal` | yes |  | Positive expected number of events (lambda), equal to the distribution mean |
+
+### ExponentialMarkovChain
+
+Generates a chain of auto-correlated positive random variables (each value is exponential with the previous value as its mean)
+
+```
+ExponentialMarkovChain(initialMean: PositiveReal, numValues: NonNegativeInteger) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `initialMean` | `PositiveReal` | yes |  | The mean of the exponential for the first value of the chain |
+| `numValues` | `NonNegativeInteger` | yes |  | The length of the returned chain |
+
+## `phylospec.distributions.tree`
+
+### Yule
+
+Yule pure-birth process for trees conditioned on the number of taxa
+
+```
+Yule(birthRate: PositiveReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `birthRate` | `PositiveReal` | yes | `1` | Birth rate per lineage per unit time |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+Yule pure-birth process for trees conditioned on the root age
+
+```
+Yule(birthRate: PositiveReal, rootAge: NonNegativeReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `birthRate` | `PositiveReal` | yes | `1` | Birth rate per lineage per unit time |
+| `rootAge` | `NonNegativeReal` | yes |  | The age of the root |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+### BirthDeath
+
+Birth-death process for trees of extant taxa. Conditioned on the root age if given, otherwise conditioned on the number of extant taxa
+
+```
+BirthDeath(birthRate: PositiveReal, deathRate: PositiveReal, samplingProbability?: Probability = 1, taxa: Taxa, rootAge?: NonNegativeReal) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `birthRate` | `PositiveReal` | yes |  | Birth rate per lineage per unit time |
+| `deathRate` | `PositiveReal` | yes |  | Death rate per lineage per unit time |
+| `samplingProbability` | `Probability` | no | `1` | The proportion of extant taxa sampled at the present |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+| `rootAge` | `NonNegativeReal` | no |  | The age of the root |
+
+Birth-death process for trees of extant taxa. Conditioned on the root age if given, otherwise conditioned on the number of extant taxa
+
+```
+BirthDeath(diversificationRate: PositiveReal, turnover: PositiveReal, samplingProbability?: Probability = 1, rootAge?: NonNegativeReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `diversificationRate` | `PositiveReal` | yes |  | Net diversification rate (birth rate minus death rate) |
+| `turnover` | `PositiveReal` | yes |  | Death rate divided by birth rate |
+| `samplingProbability` | `Probability` | no | `1` | The proportion of extant taxa sampled at the present |
+| `rootAge` | `NonNegativeReal` | no |  | The age of the root |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+### Coalescent
+
+Coalescent process for population genetics
+
+```
+Coalescent(populationSize: PositiveReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSize` | `PositiveReal` | yes |  | Effective population size |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+Coalescent process for population genetics
+
+```
+Coalescent(populationSize: PopulationFunction, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSize` | `PopulationFunction` | yes |  | Population size function |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+### SkylineCoalescent
+
+Skyline coalescent process with piecewise-constant population sizes
+
+```
+SkylineCoalescent(populationSizes: Vector<PositiveReal>, changeTimes: Vector<PositiveReal>, groupSizes?: Vector<PositiveInteger>, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSizes` | `Vector<PositiveReal>` | yes |  | Effective population sizes for each epoch |
+| `changeTimes` | `Vector<PositiveReal>` | yes |  | Times at which population size changes occur (ages backward in time) |
+| `groupSizes` | `Vector<PositiveInteger>` | no |  | Number of coalescent events for each epoch |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+Constraints: `populationSizes.num == groupSizes.num`
+
+Classic Bayesian skyline coalescent: piecewise-constant population sizes whose epochs end at coalescent events, grouped by groupSizes
+
+```
+SkylineCoalescent(populationSizes: Vector<PositiveReal>, groupSizes: Vector<PositiveInteger>, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `populationSizes` | `Vector<PositiveReal>` | yes |  | Effective population size for each group of coalescent intervals |
+| `groupSizes` | `Vector<PositiveInteger>` | yes |  | Number of coalescent events in each group (must sum to the number of taxa minus one) |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree |
+
+Constraints: `populationSizes.num == groupSizes.num`
+
+### FossilizedBirthDeath
+
+Fossilized birth-death process for trees with fossil taxa, conditioned on the number of taxa and root age
+
+```
+FossilizedBirthDeath(speciationRate: PositiveReal, extinctionRate: PositiveReal, serialSamplingRate: PositiveReal, samplingProbability?: Probability = 1, rootAge?: NonNegativeReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `speciationRate` | `PositiveReal` | yes |  | Speciation rate per lineage per unit time |
+| `extinctionRate` | `PositiveReal` | yes |  | Extinction rate per lineage per unit time |
+| `serialSamplingRate` | `PositiveReal` | yes |  | Fossil sampling rate per lineage per unit time |
+| `samplingProbability` | `Probability` | no | `1` | Probability of sampling extant taxa at the present |
+| `rootAge` | `NonNegativeReal` | no |  | The age of the root |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree (including fossils) |
+
+Fossilized birth-death process for trees with fossil taxa, conditioned on the number of taxa and root age
+
+```
+FossilizedBirthDeath(diversificationRate: PositiveReal, turnover: PositiveReal, serialSamplingRate: PositiveReal, samplingProbability?: Probability = 1, rootAge?: NonNegativeReal, taxa: Taxa) -> Distribution<Tree>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `diversificationRate` | `PositiveReal` | yes |  | Net diversification rate (speciation rate minus extinction rate) |
+| `turnover` | `PositiveReal` | yes |  | Extinction rate divided by speciation rate |
+| `serialSamplingRate` | `PositiveReal` | yes |  | Fossil sampling rate per lineage per unit time |
+| `samplingProbability` | `Probability` | no | `1` | Probability of sampling extant taxa at the present |
+| `rootAge` | `NonNegativeReal` | no |  | The age of the root |
+| `taxa` | `Taxa` | yes |  | Taxa for the tree (including fossils) |
+
+## `phylospec.distributions.sequence`
+
+### PhyloCTMC
+
+Phylogenetic continuous-time Markov chain
+
+```
+PhyloCTMC(tree: Tree, qMatrix: QMatrix, siteRates?: Vector<Real>, branchRates?: Vector<Real>, numSites?: PositiveInteger, rate?: NonNegativeReal = 1) -> Distribution<Alignment<Character>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+| `qMatrix` | `QMatrix` | yes |  | Q Matrix |
+| `siteRates` | `Vector<Real>` | no |  | Rate heterogeneity across sites |
+| `branchRates` | `Vector<Real>` | no |  | Rate heterogeneity across branches |
+| `numSites` | `PositiveInteger` | no |  | Number of sites, needed to generate an alignment that is not observed and has no site rates |
+| `rate` | `NonNegativeReal` | no | `1` | Relative substitution rate of this partition, multiplying every branch rate. For several partitions, rates of (N / n_i) * w_i for a simplex w keep the site-weighted mean rate at 1. Non-negative because a simplex element is a Probability, which may be 0. |
+
+Constraints: `tree.numBranches == branchRates.num`, `siteRates.num == numSites.value`
+
+Phylogenetic continuous-time Markov chain
+
+```
+PhyloCTMC(tree: Tree, siteQMatrices: Vector<QMatrix>, siteRates?: Vector<Real>, branchRates?: Vector<Real>, rate?: NonNegativeReal = 1) -> Distribution<Alignment<Character>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+| `siteQMatrices` | `Vector<QMatrix>` | yes |  | Q Matrix per site |
+| `siteRates` | `Vector<Real>` | no |  | Rate heterogeneity across sites |
+| `branchRates` | `Vector<Real>` | no |  | Rate heterogeneity across branches |
+| `rate` | `NonNegativeReal` | no | `1` | Relative substitution rate of this partition, multiplying every branch rate. For several partitions, rates of (N / n_i) * w_i for a simplex w keep the site-weighted mean rate at 1. Non-negative because a simplex element is a Probability, which may be 0. |
+
+Constraints: `tree.numBranches == branchRates.num`, `siteQMatrices.num == siteRates.num`
+
+## `phylospec.distributions.continuous`
+
+### PhyloBM
+
+Phylogenetic Brownian motion for the evolution of continuous traits
+
+```
+PhyloBM(tree: Tree, branchRates: Vector<PositiveReal>, siteRates: Vector<PositiveReal>, rootValues?: Vector<Real>) -> Distribution<Alignment<Real>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+| `branchRates` | `Vector<PositiveReal>` | yes |  | Rate variation across branches |
+| `siteRates` | `Vector<PositiveReal>` | yes |  | Rate variation across sites |
+| `rootValues` | `Vector<Real>` | no |  | Trait values across sites |
+
+Constraints: `tree.numBranches == branchRates.num`, `siteRates.num == rootValues.num`
+
+### PhyloOU
+
+Phylogenetic Ornstein-Uhlenbeck process for univariate traits with selection
+
+```
+PhyloOU(tree: Tree, siteVariances: Vector<PositiveReal>, selectionStrength: PositiveReal, siteOptima: Vector<Real>, rootValues?: Vector<Real>) -> Distribution<Alignment<Real>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+| `siteVariances` | `Vector<PositiveReal>` | yes |  | The rate of random evolution per site (sigma^2) |
+| `selectionStrength` | `PositiveReal` | yes | `1` | Selection strength (alpha) |
+| `siteOptima` | `Vector<Real>` | yes | `0` | Optimal trait values per site |
+| `rootValues` | `Vector<Real>` | no |  | Trait values at the root per site |
+
+Constraints: `siteVariances.num == siteOptima.num`, `siteVariances.num == rootValues.num`
+
+## `phylospec.distributions.clock`
+
+### StrictClock
+
+Strict clock model for branch rates
+
+```
+StrictClock(clockRate?: PositiveReal = 1, tree: Tree) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `clockRate` | `PositiveReal` | no | `1` | Clock rate shared by all branches |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+
+### RelaxedClock
+
+Relaxed clock model for branch rates
+
+```
+RelaxedClock(base: Distribution<PositiveReal>, clockRate: PositiveReal, tree: Tree) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `base` | `Distribution<PositiveReal>` | yes |  | Base distribution for branch rates, with mean 1.0 |
+| `clockRate` | `PositiveReal` | yes |  | Mean clock rate that scales the mean-one base distribution |
+| `tree` | `Tree` | yes |  | Phylogenetic tree |
+
+## `phylospec.distributions.siterates`
+
+### DiscreteGammaInv
+
+Discrete gamma site rates with a proportion of invariant sites
+
+```
+DiscreteGammaInv(shape: PositiveReal, numCategories: PositiveInteger, invariantProportion?: Probability = 0, numSites: NonNegativeInteger) -> Distribution<Vector<PositiveReal>>
+```
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `shape` | `PositiveReal` | yes |  | The shape parameter of the gamma distribution |
+| `numCategories` | `PositiveInteger` | yes |  | Number of discrete categories |
+| `invariantProportion` | `Probability` | no | `0` | Proportion of invariant sites |
+| `numSites` | `NonNegativeInteger` | yes |  | Number of sites |
