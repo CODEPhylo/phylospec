@@ -1115,7 +1115,7 @@
             ]
         },
         {
-            "generatedType": "Distribution<Real>",
+            "generatedType": "Distribution<PositiveReal>",
             "name": "DiscreteGamma",
             "namespace": "phylospec.distributions",
             "description": "Discrete gamma-distributed variable with mean 1.0 (equal shape and rate)",
