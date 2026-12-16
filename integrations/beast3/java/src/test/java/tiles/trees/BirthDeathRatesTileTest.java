@@ -75,6 +75,16 @@ class BirthDeathRatesTileTest {
     }
 
     @Test
+    void zeroDeathRateIsRejectedAsUnsupported() throws Exception {
+        // Core allows deathRate = 0 (the Yule model); this tile takes positive rates only, so the
+        // model must be refused explicitly rather than run with a different prior (#196).
+        TileApplicationError error = assertThrows(TileApplicationError.class, () -> build(TAXA + OBSERVED + """
+                Tree direct ~ BirthDeath(birthRate=2.0,deathRate=0.0,taxa=samples) observed as fixed
+                """));
+        assertTrue(error.getMessage().contains("deathRate"), error.getMessage());
+    }
+
+    @Test
     void namedRatesBindWithoutAddingSamplingState() throws Exception {
         BEASTState graph = build(TAXA + OBSERVED + """
                 PositiveReal birth = 0.8
