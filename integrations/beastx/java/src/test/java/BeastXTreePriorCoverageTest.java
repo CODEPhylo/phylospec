@@ -447,6 +447,9 @@ public class BeastXTreePriorCoverageTest {
                         + "samplingProbability=0.5, rootAge=4.0, taxa=taxa)\n", "samplingProbability"),
                 Arguments.of(TAXA + "Tree tree ~ BirthDeath(birthRate=1.0, deathRate=2.0, taxa=taxa)\n",
                         "birthRate > deathRate"),
+                // Core allows deathRate = 0 (#196); this tile takes positive rates only.
+                Arguments.of(TAXA + "Tree tree ~ BirthDeath(birthRate=1.0, deathRate=0.0, taxa=taxa)\n",
+                        "deathRate"),
                 Arguments.of(TAXA + "Tree tree ~ Yule(birthRate=1.5, rootAge=3.0, taxa=taxa) observed as source\n",
                         "root at rootAge")
         );

@@ -1,0 +1,18 @@
+// BirthDeath takes a non-negative death rate: deathRate = 0 is the Yule model
+
+Taxa taxa = [taxon(name="a"), taxon(name="b"), taxon(name="c")]
+
+Tree yuleLike ~ BirthDeath(birthRate=1.0, deathRate=0.0, taxa=taxa)
+
+// invalid: a negative death rate
+Tree badTree ~ BirthDeath(birthRate=1.0, deathRate=-0.5, taxa=taxa)
+
+// EXPECT AST
+// (AS Taxa taxa (AR (CA taxon (AA name "a")) (CA taxon (AA name "b")) (CA taxon (AA name "c"))))
+// (DR Tree yuleLike (CA BirthDeath (AA birthRate 1.0) (AA deathRate 0.0) (AA taxa taxa)))
+// (DR Tree badTree (CA BirthDeath (AA birthRate 1.0) (AA deathRate (- 0.5)) (AA taxa taxa)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `BirthDeath` and argument `deathRate`. You need to use a value of type 'NonNegativeReal'.
+// EXPECT TYPE_ERRORS
