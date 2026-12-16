@@ -1,0 +1,9 @@
+// DiscreteGamma draws positive rates
+
+PositiveReal rate ~ DiscreteGamma(shape=0.5, numCategories=4)
+Real anyRate ~ DiscreteGamma(shape=2.0, numCategories=4)
+
+// EXPECT AST
+// (DR PositiveReal rate (CA DiscreteGamma (AA shape 0.5) (AA numCategories 4)))
+// (DR Real anyRate (CA DiscreteGamma (AA shape 2.0) (AA numCategories 4)))
+// EXPECT AST
