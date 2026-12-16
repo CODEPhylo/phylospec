@@ -1583,7 +1583,7 @@
                 {
                     "name": "deathRate",
                     "description": "Death rate per lineage per unit time",
-                    "type": "PositiveReal",
+                    "type": "NonNegativeReal",
                     "required": true
                 },
                 {
