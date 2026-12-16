@@ -1324,7 +1324,7 @@
         "arguments": [
           {
             "name": "concentration",
-            "type": "Vector<Real>",
+            "type": "Vector<PositiveReal>",
             "description": "Concentration parameters",
             "required": true
           }

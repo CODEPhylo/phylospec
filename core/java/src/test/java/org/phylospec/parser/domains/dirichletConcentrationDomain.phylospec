@@ -1,0 +1,27 @@
+// Dirichlet concentrations are positive
+
+Simplex pi ~ Dirichlet(concentration=[1.0, 2.0, 3.0])
+Vector<PositiveReal> alpha ~ IID(base=Gamma(shape=2.0, rate=1.0), num=3)
+Simplex weights ~ Dirichlet(concentration=alpha)
+
+// invalid: a zero or negative concentration, or a vector of unknown sign
+Simplex zeroPi ~ Dirichlet(concentration=[0.0, 1.0])
+Simplex badPi ~ Dirichlet(concentration=[-1.0, 1.0])
+Vector<Real> anyAlpha ~ IID(base=Normal(mean=1.0, sd=0.5), num=3)
+Simplex anyWeights ~ Dirichlet(concentration=anyAlpha)
+
+// EXPECT AST
+// (DR Simplex pi (CA Dirichlet (AA concentration (AR 1.0 2.0 3.0))))
+// (DR Vector<PositiveReal> alpha (CA IID (AA base (CA Gamma (AA shape 2.0) (AA rate 1.0))) (AA num 3)))
+// (DR Simplex weights (CA Dirichlet (AA concentration alpha)))
+// (DR Simplex zeroPi (CA Dirichlet (AA concentration (AR 0.0 1.0))))
+// (DR Simplex badPi (CA Dirichlet (AA concentration (AR (- 1.0) 1.0))))
+// (DR Vector<Real> anyAlpha (CA IID (AA base (CA Normal (AA mean 1.0) (AA sd 0.5))) (AA num 3)))
+// (DR Simplex anyWeights (CA Dirichlet (AA concentration anyAlpha)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `Dirichlet` and argument `concentration`. You need to use a value of type 'Vector<PositiveReal>'.
+// Wrong argument type for function `Dirichlet` and argument `concentration`. You need to use a value of type 'Vector<PositiveReal>'.
+// Wrong argument type for function `Dirichlet` and argument `concentration`. You need to use a value of type 'Vector<PositiveReal>'.
+// EXPECT TYPE_ERRORS
