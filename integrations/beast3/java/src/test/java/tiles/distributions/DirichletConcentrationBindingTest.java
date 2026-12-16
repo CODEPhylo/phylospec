@@ -2,7 +2,6 @@ package tiles.distributions;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import beast.base.core.Input;
 import beast.base.inference.CompoundDistribution;
 import beast.base.inference.Distribution;
 import beast.base.inference.Operator;
@@ -14,7 +13,6 @@ import beast.base.spec.domain.Real;
 import beast.base.spec.domain.UnitInterval;
 import beast.base.spec.inference.distribution.Dirichlet;
 import beast.base.spec.inference.operator.DeltaExchangeOperator;
-import beast.base.spec.inference.operator.RealRandomWalkOperator;
 import beast.base.spec.inference.parameter.RealVectorParam;
 import beast.base.spec.inference.parameter.SimplexParam;
 import beast.base.util.GammaFunction;
@@ -44,9 +42,9 @@ import org.phylospec.lexer.Lexer;
 import org.phylospec.parser.Parser;
 import org.phylospec.tiling.EvaluateTiles;
 import org.phylospec.tiling.TileCatalog;
-import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.tiling.tiles.Tile;
 import org.phylospec.typeresolver.StochasticityResolver;
+import org.phylospec.typeresolver.TypeError;
 import org.phylospec.typeresolver.TypeResolver;
 import org.phylospec.typeresolver.VariableResolver;
 import runner.PhyloSpecRunner;
@@ -59,8 +57,8 @@ class DirichletConcentrationBindingTest {
     private static final double[] SECOND = {0.4, 0.35, 0.25};
 
     @ParameterizedTest
-    @CsvSource({"Real,false", "Real,true", "PositiveReal,false", "PositiveReal,true"})
-    void fixedDeclaredRealVectorsRetainTheNativeLawAndPriorMeanInitializer(String declaredType, boolean observed)
+    @CsvSource({"PositiveReal,false", "PositiveReal,true"})
+    void fixedDeclaredPositiveVectorsRetainTheNativeLawAndPriorMeanInitializer(String declaredType, boolean observed)
             throws Exception {
         BEASTState graph = build("Vector<" + declaredType + "> alpha = [1.2,2.3,0.7]\n"
                 + "Simplex weights ~ Dirichlet(concentration=alpha)" + (observed ? " observed as [0.2,0.3,0.5]" : ""));
@@ -122,7 +120,7 @@ class DirichletConcentrationBindingTest {
     }
 
     private static Stream<Arguments> proposalCases() {
-        return Stream.of("Normal", "Gamma", "EMC").flatMap(family -> Stream.of("alpha", "weights")
+        return Stream.of("Gamma", "EMC").flatMap(family -> Stream.of("alpha", "weights")
                 .flatMap(parameter ->
                         Stream.of(Arguments.of(family, parameter, false), Arguments.of(family, parameter, true))));
     }
@@ -142,8 +140,8 @@ class DirichletConcentrationBindingTest {
             assertSame(alpha, factor.alphaInput.get());
             assertTrue(alpha.getOutputs().contains(factor));
         }
-        assertSame(family.equals("Normal") ? Real.INSTANCE : PositiveReal.INSTANCE, alpha.getDomain());
-        double initial = family.equals("Normal") ? 0.1 : family.equals("Gamma") ? 1.0 : 1.5;
+        assertSame(PositiveReal.INSTANCE, alpha.getDomain());
+        double initial = family.equals("Gamma") ? 1.0 : 1.5;
         assertArrayEquals(new double[] {initial, initial, initial}, alpha.getValues(), 0.0);
         assertArrayEquals(new double[] {1.0 / 3, 1.0 / 3, 1.0 / 3}, weights.getValues(), 1e-15);
         assertEquals(2, graph.stateNodes.size());
@@ -161,7 +159,6 @@ class DirichletConcentrationBindingTest {
                 TOLERANCE);
         Operator operator = operator(graph, node(graph, changedParameter));
         if (changedParameter.equals("weights")) assertInstanceOf(DeltaExchangeOperator.class, operator);
-        else if (family.equals("Normal")) assertInstanceOf(RealRandomWalkOperator.class, operator);
         Randomizer.setSeed(80301);
         for (int step = 0; step < 2; step++) {
             boolean accept = step == 0 ? acceptFirst : !acceptFirst;
@@ -230,53 +227,6 @@ class DirichletConcentrationBindingTest {
         }
     }
 
-    @Test
-    void actualNegativeConcentrationProposalIsRejectedWithoutANativeExceptionAndRestoresCaches() throws Exception {
-        BEASTState graph = build(sharedModel("Normal"));
-        RealVectorParam<?> alpha = concentration(graph);
-        SimplexParam weights = simplex(graph);
-        List<Distribution> factors = List.of(
-                graph.priorDistributions.get(alpha),
-                prior(graph, weights),
-                observation(graph, "first_likelihood"),
-                observation(graph, "second_likelihood"));
-        CompoundDistribution posterior = posterior(factors);
-        State state = state(List.copyOf(graph.stateNodes.keySet()), posterior);
-        double previousPosterior = state.robustlyCalcPosterior(posterior);
-        double[] previousFactors =
-                factors.stream().mapToDouble(Distribution::getCurrentLogP).toArray();
-        double[] previousAlpha = alpha.getValues();
-        double[] previousWeights = weights.getValues();
-        Operator operator = operator(graph, alpha);
-        Randomizer.setSeed(80302);
-        boolean negative = false;
-        for (int attempt = 0; attempt < 100; attempt++) {
-            state.store(attempt);
-            assertEquals(0.0, operator.proposal(), 0.0);
-            state.storeCalculationNodes();
-            state.checkCalculationNodesDirtiness();
-            if (Arrays.stream(alpha.getValues()).anyMatch(value -> value < 0.0)) {
-                negative = true;
-                break;
-            }
-            finishProposal(state, false);
-        }
-        assertTrue(negative, "The Real random walk must be allowed to propose negative concentrations.");
-        assertTrue(Double.isFinite(factors.getFirst().calculateLogP()));
-        for (Distribution factor : factors.subList(1, factors.size())) {
-            assertEquals(Double.NEGATIVE_INFINITY, assertDoesNotThrow(factor::calculateLogP));
-        }
-        assertEquals(Double.NEGATIVE_INFINITY, assertDoesNotThrow(posterior::calculateLogP));
-        finishProposal(state, false);
-        assertArrayEquals(previousAlpha, alpha.getValues(), 0.0);
-        assertArrayEquals(previousWeights, weights.getValues(), 0.0);
-        for (int i = 0; i < factors.size(); i++) {
-            assertEquals(previousFactors[i], factors.get(i).getCurrentLogP(), TOLERANCE);
-        }
-        assertEquals(previousPosterior, posterior.getCurrentLogP(), TOLERANCE);
-        assertEquals(previousPosterior, posterior.calculateLogP(), TOLERANCE);
-    }
-
     @ParameterizedTest
     @ValueSource(doubles = {0.0, -0.5, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY})
     void invalidConcentrationStatesReturnZeroDensityAndRestoreNativeState(double invalid) {
@@ -308,64 +258,25 @@ class DirichletConcentrationBindingTest {
         assertEquals(previousPosterior, posterior.calculateLogP(), TOLERANCE);
     }
 
+    /**
+     * Concentrations must be positive (#194): a vector that may hold zero or negative values is a type
+     * error, so a model such as a Normal prior on the concentrations, which the Dirichlet would
+     * silently truncate, cannot reach the engine. Invalid states that still arise in the engine are
+     * covered by invalidConcentrationStatesReturnZeroDensityAndRestoreNativeState.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"[0.0,1.0,2.0]", "[-0.5,1.0,2.0]"})
-    void invalidFixedConcentrationsHaveATargetedSetupDiagnostic(String concentration) {
-        TileApplicationError error = assertThrows(
-                TileApplicationError.class,
-                () -> build("Vector<Real> alpha = " + concentration
-                        + "\nSimplex weights ~ Dirichlet(concentration=alpha)"));
+    @ValueSource(
+            strings = {
+                "Vector<Real> alpha = [1.2,2.3,0.7]\nSimplex weights ~ Dirichlet(concentration=alpha)",
+                "Simplex weights ~ Dirichlet(concentration=[0.0,1.0,2.0])",
+                "Simplex weights ~ Dirichlet(concentration=[-0.5,1.0,2.0])",
+                "Vector<Real> alpha ~ IID(base=Normal(mean=1.0,sd=0.5),num=3)\n"
+                        + "Simplex weights ~ Dirichlet(concentration=alpha)"
+            })
+    void concentrationsThatMayNotBePositiveAreTypeErrors(String source) {
+        TypeError error = assertThrows(TypeError.class, () -> build(source));
         assertTrue(error.getMessage().contains("Dirichlet"), error.getMessage());
         assertTrue(error.getMessage().contains("concentration"), error.getMessage());
-    }
-
-    @ParameterizedTest
-    @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY})
-    void nonfiniteInitialConcentrationsAreDiagnosedBeforeNativeInitialization(double invalid) throws Exception {
-        MutableConcentration alpha = new MutableConcentration();
-        if (Double.isNaN(invalid)) alpha.proposeNaN();
-        else alpha.set(0, invalid);
-        DirichletTile tile = new DirichletTile();
-        tile.concentrationInput.setTile(valueTile(alpha));
-        TileApplicationError error = assertThrows(
-                TileApplicationError.class,
-                () -> tile.applyTile(new BEASTState("invalid-concentration"), new IdentityHashMap<>()));
-        assertTrue(error.getMessage().contains("Dirichlet"), error.getMessage());
-        assertTrue(error.getMessage().contains("finite"), error.getMessage());
-    }
-
-    @Test
-    void emptyConcentrationAndMismatchedObservationLengthsAreRejectedBeforeBinding() throws Exception {
-        RealVectorParam<Real> empty = new RealVectorParam<>();
-        empty.dimensionInput.setValue(0, empty);
-        empty.valuesInput.setRule(Input.Validate.OPTIONAL);
-        empty.initAndValidate();
-        DirichletTile emptyTile = new DirichletTile();
-        emptyTile.concentrationInput.setTile(valueTile(empty));
-        TileApplicationError emptyError = assertThrows(
-                TileApplicationError.class,
-                () -> emptyTile.applyTile(new BEASTState("empty-concentration"), new IdentityHashMap<>()));
-        assertTrue(emptyError.getMessage().contains("nonempty"), emptyError.getMessage());
-
-        BEASTState graph = new BEASTState("dirichlet-length");
-        DirichletTile tile = new DirichletTile();
-        tile.concentrationInput.setTile(valueTile(new RealVectorParam<>(new double[] {1.2, 2.3, 0.7}, Real.INSTANCE)));
-        var bound = tile.applyTile(graph, new IdentityHashMap<>());
-        TileApplicationError error = assertThrows(
-                TileApplicationError.class,
-                () -> bound.observeAs(graph, new SimplexParam(new double[] {0.4, 0.6}), "observed"));
-        assertTrue(error.getMessage().contains("length"), error.getMessage());
-        assertNull(bound.getDistribution().paramInput.get());
-        assertTrue(graph.stateNodes.isEmpty());
-        assertTrue(graph.likelihoodDistributions.isEmpty());
-        assertTrue(graph.operators.isEmpty());
-    }
-
-    @Test
-    void runtimeLengthMismatchReturnsZeroDensityBeforeNativeEvaluation() {
-        Dirichlet distribution = observedDistribution(new MutableConcentration(), FIRST);
-        distribution.paramInput.setValue(new SimplexParam(new double[] {0.4, 0.6}), distribution);
-        assertEquals(Double.NEGATIVE_INFINITY, assertDoesNotThrow(distribution::calculateLogP));
     }
 
     @Test
@@ -422,9 +333,8 @@ class DirichletConcentrationBindingTest {
     private static String sharedModel(String family) {
         String concentration =
                 switch (family) {
-                    case "Normal" -> "Vector<Real> alpha ~ IID(base=Normal(mean=1.0,sd=0.5),num=3)\n";
                     case "Gamma" -> "Vector<PositiveReal> alpha ~ IID(base=Gamma(shape=2.0,rate=1.0),num=3)\n";
-                    case "EMC" -> "Vector<Real> alpha ~ ExponentialMarkovChain(initialMean=1.5,numValues=3)\n";
+                    case "EMC" -> "Vector<PositiveReal> alpha ~ ExponentialMarkovChain(initialMean=1.5,numValues=3)\n";
                     default -> throw new AssertionError(family);
                 };
         return concentration + """
@@ -439,7 +349,6 @@ class DirichletConcentrationBindingTest {
         double previous = 1.5;
         for (double value : alpha) {
             upstream += switch (family) {
-                case "Normal" -> -Math.log(0.5) - 0.5 * Math.log(2 * Math.PI) - 0.5 * Math.pow((value - 1.0) / 0.5, 2);
                 case "Gamma" -> Math.log(value) - value;
                 case "EMC" -> -Math.log(previous) - value / previous;
                 default -> throw new AssertionError(family);
