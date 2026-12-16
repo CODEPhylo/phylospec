@@ -172,6 +172,21 @@ Real b = a  // this still works, as PositiveReal extends Real
 
 ?> __Open questions:__ Subtyping combined with generics raises the question of [covariance](https://web.archive.org/web/20150905085310/http://blogs.msdn.com/b/ericlippert/archive/2009/11/30/what-s-the-difference-between-covariance-and-assignment-compatibility.aspx): if `A` extends `B`, does `T<A>` extend `T<B>`? I think yes, but a more careful argument will follow.
 
+#### Some types constrain their values
+
+A value must satisfy the constraint of its type:
+
+| Type | Constraint |
+|---|---|
+| `Real` | not NaN (±∞ are allowed) |
+| `NonNegativeReal`, `PositiveReal`, `Probability` | ≥ 0, > 0, in [0, 1] |
+| `NonNegativeInteger`, `PositiveInteger` | ≥ 0, > 0 |
+| `Simplex` | every element in [0, 1], and the elements sum to 1 within 1e-10 |
+| `StochasticMatrix` | every element in [0, 1], and each row sums to 1 within 1e-10 |
+| `QMatrix` | square, off-diagonal elements ≥ 0, diagonal elements ≤ 0, and each row sums to 0 within 1e-10 |
+
+A vector literal of numbers that sum to 1 within 1e-10, such as `[0.25, 0.25, 0.5]`, is also a `Simplex`.
+
 ### Function Calls
 
 ```phylospec
