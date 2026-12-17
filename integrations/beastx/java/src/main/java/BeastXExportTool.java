@@ -34,8 +34,8 @@ public final class BeastXExportTool implements ToolProvider {
             out.println("Exported BEAST X analysis: " + xmlFile);
             // BEAST X reads the seed from its command line, so the XML alone does not reproduce it.
             if (seed != null) {
-                out.println("Note: BEAST XML does not store randomSeed = " + seed
-                        + ". To use this seed, run: beast -seed " + seed + " <analysis.xml>");
+                out.println("Note: BEAST XML does not store the seed. To use seed " + seed
+                        + ", run: beast -seed " + seed + " <analysis.xml>");
             }
             return 0;
         } catch (Exception | Error failure) {

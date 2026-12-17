@@ -161,11 +161,11 @@ public class BeastXFunctionValuesTest {
                     Integer s = sum(vector=c)
 
                     mcmc {
-                        Integer chainLength = 20000
-                        Integer randomSeed = 7
+                        Sampler sampler = mcmc(chainLength=20000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[c, s])
                     }
                     """.formatted(XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(7L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);
@@ -175,9 +175,9 @@ public class BeastXFunctionValuesTest {
                 runner.run(RunnerOptions.builder(runName).mode(RunMode.EXECUTE_MCMC).build());
             }
 
-            List<Double> c1 = XmlTestSupport.readColumn(logPath, "c1");
-            List<Double> c2 = XmlTestSupport.readColumn(logPath, "c2");
-            List<Double> c3 = XmlTestSupport.readColumn(logPath, "c3");
+            List<Double> c1 = XmlTestSupport.readColumn(logPath, "c.1");
+            List<Double> c2 = XmlTestSupport.readColumn(logPath, "c.2");
+            List<Double> c3 = XmlTestSupport.readColumn(logPath, "c.3");
             List<Double> s = XmlTestSupport.readColumn(logPath, "s");
 
             // The vector must move, or the check would only see the starting values.
@@ -230,11 +230,11 @@ public class BeastXFunctionValuesTest {
                     Real l = log(x=x[1])
 
                     mcmc {
-                        Integer chainLength = 20000
-                        Integer randomSeed = 7
+                        Sampler sampler = mcmc(chainLength=20000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[x, a, l])
                     }
                     """.formatted(XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(7L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);
@@ -244,8 +244,8 @@ public class BeastXFunctionValuesTest {
                 runner.run(RunnerOptions.builder(runName).mode(RunMode.EXECUTE_MCMC).build());
             }
 
-            List<Double> x1 = XmlTestSupport.readColumn(logPath, "x1");
-            List<Double> x3 = XmlTestSupport.readColumn(logPath, "x3");
+            List<Double> x1 = XmlTestSupport.readColumn(logPath, "x.1");
+            List<Double> x3 = XmlTestSupport.readColumn(logPath, "x.3");
             List<Double> a = XmlTestSupport.readColumn(logPath, "a");
             List<Double> l = XmlTestSupport.readColumn(logPath, "l");
 
@@ -365,11 +365,11 @@ public class BeastXFunctionValuesTest {
             PhyloSpecRunner runner = new PhyloSpecRunner(model + """
 
                     mcmc {
-                        Integer chainLength = 20000
-                        Integer randomSeed = 7
+                        Sampler sampler = mcmc(chainLength=20000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[v, r, root, s, k, m, e, l, q, n, h, u])
                     }
                     """.formatted(XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(7L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);
@@ -380,7 +380,7 @@ public class BeastXFunctionValuesTest {
             }
 
             Map<String, List<Double>> log = new HashMap<>();
-            for (String column : List.of("v1", "v2", "v3", "r", "root", "s", "k", "m", "e", "l", "q", "n", "h", "u")) {
+            for (String column : List.of("v.1", "v.2", "v.3", "r", "root", "s", "k", "m", "e", "l", "q", "n", "h", "u")) {
                 log.put(column, XmlTestSupport.readColumn(logPath, column));
             }
 
@@ -389,7 +389,7 @@ public class BeastXFunctionValuesTest {
 
             for (int row = 0; row < log.get("r").size(); row++) {
                 double r = log.get("r").get(row);
-                double sum = log.get("v1").get(row) + log.get("v2").get(row) + log.get("v3").get(row);
+                double sum = log.get("v.1").get(row) + log.get("v.2").get(row) + log.get("v.3").get(row);
                 String at = runName + ", row " + row + ": ";
 
                 assertEquals(sum, log.get("s").get(row), 1e-9, at + "s");

@@ -119,15 +119,12 @@ public class BeastXXmlTreePriorTest {
     }
 
     @Test
-    public void writesOneTreeLogPerTreeWhenALoggerHasSeveralTrees() throws Exception {
+    public void writesOneTreeLogPerTree() throws Exception {
         Path xmlPath =
-                XmlTestSupport.xmlPath("twoTreeLogger");
-
-        Path treeLogPath =
-                XmlTestSupport.treeLogPath("twoTreeLogger");
+                XmlTestSupport.xmlPath("twoTreeLoggers");
 
         String fileName =
-                XmlTestSupport.unixPath(treeLogPath);
+                XmlTestSupport.unixPath(XmlTestSupport.treeLogPath("twoTreeLoggers"));
 
         Path firstTreeLogPath =
                 Path.of(fileName.replaceFirst("\\.trees$", ".first.trees"));
@@ -146,24 +143,20 @@ public class BeastXXmlTreePriorTest {
                 Tree second ~ BirthDeath(birthRate=2.0, deathRate=1.0, taxa=taxa)
 
                 mcmc {
-                    Integer chainLength = 5
-                    Integer randomSeed = 1234
+                    Sampler sampler = mcmc(chainLength=5)
 
-                    Logger treeLogger = treeLogger(
-                        logEvery=1,
-                        file="%s",
-                        trees=[first, second]
-                    )
+                    Logger firstTreeLogger = treeLogger(logEvery=1, file="%s", tree=first)
+                    Logger secondTreeLogger = treeLogger(logEvery=1, file="%s", tree=second)
                 }
-                """.formatted(fileName);
+                """.formatted(XmlTestSupport.unixPath(firstTreeLogPath), XmlTestSupport.unixPath(secondTreeLogPath));
 
         BeastXModel model =
-                XmlTestSupport.buildModel("xmlTwoTreeLogger", source);
+                XmlTestSupport.buildModel("xmlTwoTreeLoggers", source);
 
         String xml =
                 XmlTestSupport.writeXml(model, xmlPath);
 
-        // A BEAST X <logTree> takes exactly one tree, so each tree has its own logger and file.
+        // a BEAST X <logTree> takes exactly one tree
         assertEquals(2, xml.split("<logTree", -1).length - 1);
         XmlTestSupport.assertXmlContains(xml, "fileName=\"" + XmlTestSupport.unixPath(firstTreeLogPath) + "\"");
         XmlTestSupport.assertXmlContains(xml, "fileName=\"" + XmlTestSupport.unixPath(secondTreeLogPath) + "\"");
@@ -172,6 +165,26 @@ public class BeastXXmlTreePriorTest {
 
         XmlTestSupport.assertNonEmptyFile(firstTreeLogPath, "BEAST X XML execution tree log of the first tree");
         XmlTestSupport.assertNonEmptyFile(secondTreeLogPath, "BEAST X XML execution tree log of the second tree");
+    }
+
+    @Test
+    public void namesTheDefaultTreeLogOfEachTreeAfterTheTree() throws Exception {
+        String source =
+                """
+                Alignment data = fromNexus("src/test/java/resources/primate-mtDNA.nex")
+                Taxa taxa = taxa(data)
+
+                Tree first ~ Yule(birthRate=1.0, taxa=taxa)
+                Tree second ~ BirthDeath(birthRate=2.0, deathRate=1.0, taxa=taxa)
+                """;
+
+        BeastXState state =
+                new PhyloSpecRunner(source).buildState("defaultTreeLogs");
+
+        assertEquals(
+                List.of("out/run-first.trees", "out/run-second.trees"),
+                state.getDefaultTreeLoggerSpecs("out/run").stream().map(spec -> spec.fileName()).toList()
+        );
     }
 
     @Test
@@ -580,8 +593,8 @@ public class BeastXXmlTreePriorTest {
                     Tree tree ~ Coalescent(populationSize=%s, taxa=taxa)
 
                     mcmc {
-                        Integer chainLength = 5
-                        Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                        Sampler sampler = mcmc(chainLength=5)
+                        Logger fileLogger = fileLogger(logEvery=1, file="%s")
                     }
                     """.formatted(
                             populationSize,
@@ -633,8 +646,8 @@ public class BeastXXmlTreePriorTest {
                                 Age root = rootAge(tree=tree) observed between [0.5, 2.0]
 
                                 mcmc {
-                                    Integer chainLength = 5
-                                    Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                                    Sampler sampler = mcmc(chainLength=5)
+                                    Logger fileLogger = fileLogger(logEvery=1, file="%s")
                                 }
                                 """.formatted(
                                         XmlTestSupport.unixPath(XmlTestSupport.logPath("rootCalibrationBelowOldestTip"))
@@ -690,13 +703,11 @@ public class BeastXXmlTreePriorTest {
                 Age root = rootAge(tree=tree) observed between %s
 
                 mcmc {
-                    Integer chainLength = 5
-                    Integer randomSeed = 1234
+                    Sampler sampler = mcmc(chainLength=5)
 
                     Logger fileLogger = fileLogger(
                         logEvery=1,
-                        file="%s",
-                        parameters=["tree.height"]
+                        file="%s"
                     )
                 }
                 """.formatted(treePrior, calibration, XmlTestSupport.unixPath(logPath));
@@ -739,8 +750,7 @@ public class BeastXXmlTreePriorTest {
                 Age greatApes = mrca(clade=["Homo_sapiens", "Pan", "Gorilla", "Pongo"], tree=tree) observed between [6.0, 20.0]
 
                 mcmc {
-                    Integer chainLength = 200
-                    Integer randomSeed = 1234
+                    Sampler sampler = mcmc(chainLength=200)
 
                     Logger fileLogger = fileLogger(
                         logEvery=1,
@@ -804,8 +814,7 @@ public class BeastXXmlTreePriorTest {
                 Age humanGorilla = mrca(clade=["Homo_sapiens", "Gorilla"], tree=tree) observed between [5.0, 7.0]
 
                 mcmc {
-                    Integer chainLength = 5
-                    Integer randomSeed = 1234
+                    Sampler sampler = mcmc(chainLength=5)
 
                     Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=[humanGorilla])
                 }
@@ -854,8 +863,8 @@ public class BeastXXmlTreePriorTest {
                 Tree tree ~ Yule(birthRate=0.05, taxa=taxa)
                 %s
                 mcmc {
-                    Integer chainLength = 5
-                    Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=["tree.height"])
+                    Sampler sampler = mcmc(chainLength=5)
+                    Logger fileLogger = fileLogger(logEvery=1, file="%s")
                 }
                 """.formatted(calibrations, XmlTestSupport.unixPath(XmlTestSupport.logPath(runName)));
 

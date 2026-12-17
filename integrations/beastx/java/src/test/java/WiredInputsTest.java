@@ -51,7 +51,7 @@ class WiredInputsTest {
                 Real x ~ Normal(mean=a, sd=1.0)
 
                 mcmc {
-                    Integer chainLength = 10
+                    Sampler sampler = mcmc(chainLength=10)
                     Logger fileLogger = fileLogger(logEvery=1, file="target/wiredInputs.log", parameters=[a, x])
                 }
                 """).buildState("wiredInputs");

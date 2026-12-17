@@ -197,11 +197,11 @@ public class BeastXTreePriorCoverageTest {
                     Age root = rootAge(tree=tree)
 
                     mcmc {
-                        Integer chainLength = 1000000
-                        Integer randomSeed = 42
+                        Sampler sampler = mcmc(chainLength=1000000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[root])
                     }
                     """.formatted(first, second, XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(42L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);
@@ -367,11 +367,11 @@ public class BeastXTreePriorCoverageTest {
                     Age root = rootAge(tree=tree)
 
                     mcmc {
-                        Integer chainLength = 1000000
-                        Integer randomSeed = 42
+                        Sampler sampler = mcmc(chainLength=1000000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[a, root])
                     }
                     """.formatted(prior, XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(42L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);

@@ -319,9 +319,7 @@ class CliDistributionIT {
                 Alignment alignment1 ~ PhyloCTMC(tree=tree, qMatrix=jc69(), branchRates=branchRates) observed as first
                 Alignment alignment2 ~ PhyloCTMC(tree=tree, qMatrix=jc69(), branchRates=branchRates) observed as second
                 mcmc {
-                    Integer chainLength = 30
-                    Integer randomSeed = 12345
-                    String outputPrefix = "partitions"
+                    Sampler sampler = mcmc(chainLength=30)
                 }
                 """);
 
@@ -331,11 +329,19 @@ class CliDistributionIT {
         assertEquals(0, export.exitCode(), export.details());
         assertTrue(Files.isRegularFile(xml), export.details());
 
-        Path run = workingDirectory.resolve("partitions run");
-        Result result =
-                launch(beastXEnvironment(), "run", "--engine", "beastx", source.toString(), "--out", run.toString());
+        Result result = launch(
+                beastXEnvironment(),
+                "run",
+                "--engine",
+                "beastx",
+                source.toString(),
+                "--run-name",
+                "partitions run",
+                "--seed",
+                "12345");
         assertEquals(0, result.exitCode(), result.details());
-        JsonNode record = JSON.readTree(run.resolve("run.json").toFile());
+        JsonNode record = JSON.readTree(
+                workingDirectory.resolve("partitions run.run/run.json").toFile());
         assertEquals("succeeded", record.path("status").asText(), record.toPrettyString());
     }
 
