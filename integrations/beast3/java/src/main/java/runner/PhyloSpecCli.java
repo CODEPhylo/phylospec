@@ -76,7 +76,7 @@ public final class PhyloSpecCli {
 
     /** BEAST reads the seed from its command line, so an exported XML does not reproduce it alone. */
     private static String seedNote(long seed) {
-        return "Note: BEAST XML does not store randomSeed = " + seed + ". To use this seed, run: beast -seed " + seed
+        return "Note: BEAST XML does not store the seed. To use seed " + seed + ", run: beast -seed " + seed
                 + " <analysis.xml>";
     }
 

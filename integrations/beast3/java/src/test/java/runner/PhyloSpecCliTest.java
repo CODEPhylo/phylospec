@@ -290,14 +290,9 @@ public class PhyloSpecCliTest {
     @Test
     void exportNotesTheSeedThatTheXmlCannotStore(@TempDir Path directory) throws Exception {
         Path script = directory.resolve("seeded.phylospec");
-        Files.writeString(script, """
-                Real x ~ Normal(mean=0.0, sd=1.0)
-                mcmc {
-                    Integer randomSeed = 42
-                }
-                """);
+        Files.writeString(script, "Real x ~ Normal(mean=0.0, sd=1.0)");
         CliResult result = invoke(
-                "export", script.toString(), "--xml", directory.resolve("a.xml").toString());
+                "export", script.toString(), "--xml", directory.resolve("a.xml").toString(), "--seed", "42");
         assertEquals(0, result.exitCode(), result.stderr());
         assertTrue(result.stdout().contains("beast -seed 42"), result.stdout());
 
@@ -308,18 +303,18 @@ public class PhyloSpecCliTest {
     }
 
     @Test
-    void exportRejectsANegativeChainLength(@TempDir Path directory) throws Exception {
-        Path script = directory.resolve("negative.phylospec");
+    void exportRejectsAChainLengthThatIsNotPositive(@TempDir Path directory) throws Exception {
+        Path script = directory.resolve("zero.phylospec");
         Files.writeString(script, """
                 Real x ~ Normal(mean=0.0, sd=1.0)
                 mcmc {
-                    Integer chainLength = -5
+                    Sampler sampler = mcmc(chainLength=0)
                 }
                 """);
         CliResult result = invoke(
                 "export", script.toString(), "--xml", directory.resolve("a.xml").toString());
         assertEquals(1, result.exitCode());
-        assertTrue(result.stderr().contains("MCMC chain length must not be negative."), result.stderr());
+        assertTrue(result.stderr().contains("chainLength"), result.stderr());
     }
 
     @Test

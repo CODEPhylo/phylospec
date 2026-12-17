@@ -528,11 +528,11 @@ public class BeastXGeneratorCoverageTest {
                     PositiveInteger x ~ Categorical(probabilities=[0.2, 0.0, 0.5, 0.3])
 
                     mcmc {
-                        Integer chainLength = 1000000
-                        Integer randomSeed = 42
+                        Sampler sampler = mcmc(chainLength=1000000)
                         Logger fileLogger = fileLogger(logEvery=100, file="%s", parameters=[x])
                     }
                     """.formatted(XmlTestSupport.unixPath(logPath)));
+            runner.setSeed(42L);
 
             if (viaXml) {
                 Path xmlPath = XmlTestSupport.xmlPath(runName);

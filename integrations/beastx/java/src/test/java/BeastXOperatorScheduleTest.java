@@ -39,7 +39,7 @@ class BeastXOperatorScheduleTest {
 
         String xml = XmlTestSupport.buildAndWriteXml("operatorSchedule", SOURCE + """
                 mcmc {
-                    Integer chainLength = 10
+                    Sampler sampler = mcmc(chainLength=10)
                     Logger fileLogger = fileLogger(logEvery=1, file="%s", parameters=[k, x])
                 }
                 """.formatted(XmlTestSupport.unixPath(logPath)), xmlPath);
