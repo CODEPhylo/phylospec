@@ -5,10 +5,10 @@
 /.idea/
 phylospec-core.iml
 out
-/integrations/beast3/java/target/
+/integrations/beast2/java/target/
 /integrations/beastx/java/target/
-/integrations/beast3/processor/target/
-/integrations/beast3/popfunc/target/
-/integrations/beast3/phylonco/target/
+/integrations/beast2/processor/target/
+/integrations/beast2/popfunc/target/
+/integrations/beast2/phylonco/target/
 # CRC09 read counts are not public
-/integrations/beast3/phylonco/examples/data/
+/integrations/beast2/phylonco/examples/data/

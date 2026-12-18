@@ -22,4 +22,4 @@ jobs:
         run: sh scripts/format.sh
 
       - name: run tests
-        run: mvn -B -pl core/java,integrations/beast3/java -am test
+        run: mvn -B -pl core/java,integrations/beast2/java -am test

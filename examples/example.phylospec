@@ -1,5 +1,5 @@
 Alignment data = fromNexus(
-    "/Users/ochsneto/Documents/PhyloSpec/phylospec/integrations/beast3/java/src/test/java/resources/primate-mtDNA.nex"
+    "/Users/ochsneto/Documents/PhyloSpec/phylospec/integrations/beast2/java/src/test/java/resources/primate-mtDNA.nex"
 )
 
 Tree tree ~ Yule(

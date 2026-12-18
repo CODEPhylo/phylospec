@@ -46,7 +46,7 @@ public class BeastXXmlRunnerEntryTest {
     }
 
     @Test
-    void mcmcDefaultsMatchBeast3(@TempDir Path directory) throws Exception {
+    void mcmcDefaultsMatchBeast2(@TempDir Path directory) throws Exception {
         Path script = directory.resolve("tree.phylospec");
         Path alignment = Path.of("src/test/java/resources/primate-mtDNA.nex").toAbsolutePath();
         Files.writeString(script, """

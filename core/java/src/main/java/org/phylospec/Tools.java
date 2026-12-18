@@ -82,7 +82,7 @@ public class Tools {
      * <pre>{@code
      * {
      *   "file": "model.phylospec",
-     *   "engines": ["beast3@1.0.0"],
+     *   "engines": ["beast2@1.0.0"],
      *   "valid": false,
      *   "errorCount": 1,
      *   "warningCount": 0,
