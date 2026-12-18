@@ -14,11 +14,6 @@ import org.phylospec.lexer.TokenType;
 /// ```
 public class AstPrinter implements AstVisitor<String, String, String> {
     @Override
-    public String visitDecoratedStmt(Stmt.Decorated stmt) {
-        return "(@ " + stmt.decorator.accept(this) + " " + stmt.statement.accept(this) + ")";
-    }
-
-    @Override
     public String visitAssignment(Stmt.Assignment stmt) {
         return "(AS " + stmt.type.accept(this) + " " + stmt.name + " " + stmt.expression.accept(this) + ")";
     }

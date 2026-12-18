@@ -29,18 +29,6 @@ public abstract class AstTransformer implements AstVisitor<Stmt, Expr, AstType> 
     }
 
     @Override
-    public Stmt visitDecoratedStmt(Stmt.Decorated stmt) {
-        stmt.statement = stmt.statement.accept(this);
-
-        boolean isOldStatement = oldStatements.contains(stmt);
-        if (isOldStatement) {
-            transformedStatements.add(stmt);
-        }
-
-        return stmt;
-    }
-
-    @Override
     public Stmt visitAssignment(Stmt.Assignment stmt) {
         stmt.type = stmt.type.accept(this);
         stmt.expression = stmt.expression.accept(this);

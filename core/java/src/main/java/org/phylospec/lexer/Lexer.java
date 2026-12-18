@@ -107,9 +107,6 @@ public class Lexer {
             case '~':
                 addToken(TokenType.TILDE);
                 break;
-            case '@':
-                addToken(TokenType.AT);
-                break;
             case '[':
                 addToken(TokenType.LEFT_SQUARE_BRACKET);
                 break;

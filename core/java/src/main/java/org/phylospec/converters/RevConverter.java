@@ -129,32 +129,18 @@ public class RevConverter implements AstVisitor<Void, StringBuilder, Void> {
     }
 
     @Override
-    public Void visitDecoratedStmt(Stmt.Decorated stmt) {
-        // make sure we have a @observedAs decorator with one argument
-        if (!stmt.decorator.functionName.equals("observedAs")) {
-            throw new RevConversionError("Decorator " + stmt.decorator.functionName + " is not supported in Rev.");
+    public Void visitObservedAsStmt(Stmt.ObservedAs stmt) {
+        stmt.stmt.accept(this);
+
+        // this is an observation of the form
+        // Type <randomVariableName> ~ ... observed as <observedVariableName>
+
+        String observedVariableName = stmt.observedAs.accept(this).toString();
+
+        if (!(stmt.stmt instanceof Stmt.Draw draw)) {
+            throw new RevConversionError("Rev only supports observing drawn variables.");
         }
-        if (stmt.decorator.arguments.length != 1) {
-            throw new RevConversionError(
-                    "Decorator " + stmt.decorator.functionName + " requires exactly one argument.");
-        }
-
-        stmt.statement.accept(this);
-
-        // this is an @observedAs decorator of the form
-        // @observedAs(<observedVariableName>)
-        // Type <randomVariableName> ~ ...
-
-        String observedVariableName = stmt.decorator.arguments[0].accept(this).toString();
-
-        String randomVariableName;
-        if (stmt.statement instanceof Stmt.Draw) {
-            randomVariableName = ((Stmt.Draw) stmt.statement).name;
-        } else if (stmt.statement instanceof Stmt.Assignment) {
-            randomVariableName = ((Stmt.Draw) stmt.statement).name;
-        } else {
-            throw new RevConversionError("Rev does not support nested decorators.");
-        }
+        String randomVariableName = draw.name;
 
         // we have to make sure to not propose moves for the observed value
         // this is very hacky but should work for now

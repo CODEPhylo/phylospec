@@ -17,11 +17,6 @@ public interface AstVisitor<S, E, T> {
         return last;
     }
 
-    default S visitDecoratedStmt(Stmt.Decorated stmt) {
-        stmt.statement.accept(this);
-        return null;
-    }
-
     default S visitAssignment(Stmt.Assignment stmt) {
         stmt.type.accept(this);
         stmt.expression.accept(this);

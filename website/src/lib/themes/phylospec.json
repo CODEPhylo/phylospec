@@ -9,9 +9,6 @@
       "include": "#comments"
     },
     {
-      "include": "#decorators"
-    },
-    {
       "include": "#imports"
     },
     {
@@ -50,19 +47,6 @@
           "name": "comment.block.phylospec",
           "begin": "/\\*",
           "end": "\\*/"
-        }
-      ]
-    },
-    "decorators": {
-      "patterns": [
-        {
-          "name": "meta.decorator.phylospec",
-          "match": "@[\\p{ID_Start}_\\x{2E2F}][\\p{ID_Continue}\\x{2E2F}&&[^\\p{Cf}]]*(?![\\p{ID_Continue}\\x{2E2F}&&[^\\p{Cf}]])",
-          "captures": {
-            "0": {
-              "name": "entity.name.function.decorator.phylospec"
-            }
-          }
         }
       ]
     },

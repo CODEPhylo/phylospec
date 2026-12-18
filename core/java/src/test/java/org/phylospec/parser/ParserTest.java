@@ -207,23 +207,6 @@ public class ParserTest {
     }
 
     @Test
-    public void testDecorators() {
-        testStatements(
-                "@Decorator() PositiveReal value ~ 10",
-                new Stmt.Decorated(
-                        new Expr.Call("Decorator"),
-                        new Stmt.Draw(new AstType.Atomic("PositiveReal"), "value", new Expr.Literal(10))));
-
-        testStatements(
-                "@Decorator1()\n@Decorator2()\nPositiveReal value ~ 10",
-                new Stmt.Decorated(
-                        new Expr.Call("Decorator1"),
-                        new Stmt.Decorated(
-                                new Expr.Call("Decorator2"),
-                                new Stmt.Draw(new AstType.Atomic("PositiveReal"), "value", new Expr.Literal(10)))));
-    }
-
-    @Test
     public void testBlocks() {
         // statements are assigned the correct block
         Lexer lexer = new Lexer("data {\nReal x = 1\n}\nmodel {\nReal y = 2\n}");
