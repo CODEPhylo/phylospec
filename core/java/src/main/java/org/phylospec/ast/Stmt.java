@@ -137,43 +137,6 @@ public abstract class Stmt extends AstNode {
         }
     }
 
-    /** Represents a decorated statement like `@observed() Real value ~ Normal(mean=1, sd=1)`.
-     * The decorator itself is always a function call, whereas the decorated statement
-     * can be any statement (even another decorated one).*/
-    public static class Decorated extends Stmt {
-        public Decorated(Expr.Call decorator, Stmt statement) {
-            this.decorator = decorator;
-            this.statement = statement;
-        }
-
-        @JsonPropertyDescription("The decorator call.")
-        public final Expr.Call decorator;
-
-        @JsonPropertyDescription("The decorated statement.")
-        public Stmt statement;
-
-        @Override
-        public String getName() {
-            return this.statement.getName();
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (o == null || getClass() != o.getClass()) return false;
-            Decorated decorated = (Decorated) o;
-            return Objects.equals(decorator, decorated.decorator) && Objects.equals(statement, decorated.statement);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(decorator, statement);
-        }
-
-        public <S, E, T> S accept(AstVisitor<S, E, T> visitor) {
-            return visitor.visitDecoratedStmt(this);
-        }
-    }
-
     /** Represents an indexed statement like `Real value[i] ~ Normal(mean=1, sd=1) for i in 1:10`. It consists of the
      * statement without index (`Real value[i] ~ Normal(mean=1, sd=1)`), the index (`ì`), and the range (`1:10`) */
     public static class Indexed extends Stmt {

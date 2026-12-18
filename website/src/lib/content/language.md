@@ -429,12 +429,3 @@ revbayes {
 
 Statements in engine-specific should adhere to the same syntax as any other PhyloSpec statements. However, statements in engine specific-blocks are neither resolved nor type-checked and are directly passed to the engine.
 
-### Engine Decorators
-
-- Statements can be decorated with engine-specific information. _These decorators must not change the model specified and will be ignored by any other engine._
-- The syntax for the decorator arguments is identical to function call arguments.
-
-```phylospec
-@revbayes(someInternalArgument=true)
-Real x ~ Normal(mean=0.0, sd=1.0)
-```

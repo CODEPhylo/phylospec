@@ -131,12 +131,6 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
      */
 
     @Override
-    public ResolvedTypeSet visitDecoratedStmt(Stmt.Decorated stmt) {
-        if (this.ignoreStmt(stmt)) return ResolvedTypeSet.empty();
-        return remember(stmt, stmt.statement.accept(this));
-    }
-
-    @Override
     public ResolvedTypeSet visitAssignment(Stmt.Assignment stmt) {
         if (this.ignoreStmt(stmt)) return ResolvedTypeSet.empty();
 

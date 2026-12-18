@@ -26,11 +26,6 @@ public class StochasticityResolver implements AstVisitor<Stochasticity, Stochast
     }
 
     @Override
-    public Stochasticity visitDecoratedStmt(Stmt.Decorated stmt) {
-        return remember(stmt, stmt.statement.accept(this));
-    }
-
-    @Override
     public Stochasticity visitAssignment(Stmt.Assignment stmt) {
         Stochasticity expressionStochasticity = stmt.expression.accept(this);
         remember(stmt.name, expressionStochasticity);

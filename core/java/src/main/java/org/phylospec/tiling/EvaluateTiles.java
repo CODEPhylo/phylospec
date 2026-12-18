@@ -449,13 +449,6 @@ public class EvaluateTiles<S> implements AstVisitor<Void, Void, Void> {
     }
 
     @Override
-    public Void visitDecoratedStmt(Stmt.Decorated stmt) {
-        stmt.decorator.accept(this);
-        stmt.statement.accept(this);
-        return this.visitNode(stmt);
-    }
-
-    @Override
     public Void visitImport(Stmt.Import stmt) {
         return this.visitNode(stmt);
     }

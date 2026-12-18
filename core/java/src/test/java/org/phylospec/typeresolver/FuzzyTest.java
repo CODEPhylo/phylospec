@@ -188,7 +188,7 @@ public class FuzzyTest {
             "Real x = [1, 2, 3]",
             "Real x = [v for v in values]",
             "import phylospec.distributions",
-            "@Observed() Real x ~ Normal(mu = 0.0, sigma = 1.0)",
+            "Real x ~ Normal(mu = 0.0, sigma = 1.0) observed as 1.0",
             "Real<T> x = func(a = 1, b = 2)",
             "Real x = (a + b) * (c - d)",
             "Real x = obj.field",

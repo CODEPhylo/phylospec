@@ -107,7 +107,7 @@ public class AstTemplateMatcher implements AstVisitor<Void, Void, Void> {
 
     /**
      * Returns all calls in the template, in the order they appear. This includes the calls in all statements
-     * of the template and the calls nested in the arguments of other calls. Decorators are not included.
+     * of the template and the calls nested in the arguments of other calls.
      */
     public List<Expr.Call> getCalls() {
         CallCollector collector = new CallCollector();
@@ -167,14 +167,6 @@ public class AstTemplateMatcher implements AstVisitor<Void, Void, Void> {
         }
         if (query instanceof Stmt.ObservedBetween observed && !(template instanceof Stmt.ObservedBetween)) {
             this.match(template, observed.stmt);
-            return;
-        }
-
-        // if the query is a decorated statement but the template is not, this is fine, and we pass
-        // through the observation
-
-        if (query instanceof Stmt.Decorated decorated && !(template instanceof Stmt.Decorated)) {
-            this.match(template, decorated.statement);
             return;
         }
 
@@ -247,7 +239,7 @@ public class AstTemplateMatcher implements AstVisitor<Void, Void, Void> {
             return this.potentiallyPassThrough(assignment.expression, variableResolver);
         }
 
-        // we don't pass through draws, observations, or decorated statements, because they have
+        // we don't pass through draws or observations, because they have
         // semantic meaning
 
         return node;
@@ -263,18 +255,6 @@ public class AstTemplateMatcher implements AstVisitor<Void, Void, Void> {
             // both of the statements are in a special block, let's ensure they are the same
             this.check(this.templateBlock == queryStmt.block);
         }
-    }
-
-    @Override
-    public Void visitDecoratedStmt(Stmt.Decorated stmt) {
-        if (!(this.currentQueryNode instanceof Stmt.Decorated queryStmt)) {
-            throw new MatchingError();
-        }
-
-        this.match(stmt.decorator, queryStmt.decorator);
-        this.match(stmt.statement, queryStmt.statement);
-
-        return null;
     }
 
     @Override

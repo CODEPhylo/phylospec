@@ -15,7 +15,7 @@ public class LexerTest {
 
     @Test
     public void testSingleCharacterTokens() {
-        String source = "(),.-+/*=!~@==!=<>>=<=[]use for";
+        String source = "(),.-+/*=!~==!=<>>=<=[]use for";
 
         Lexer lexer = new Lexer(source);
         List<Token> tokens = lexer.scanTokens();
@@ -31,20 +31,19 @@ public class LexerTest {
         assertEquals(new Token(TokenType.EQUAL, "=", null, 1, 8, 9), tokens.get(8));
         assertEquals(new Token(TokenType.BANG, "!", null, 1, 9, 10), tokens.get(9));
         assertEquals(new Token(TokenType.TILDE, "~", null, 1, 10, 11), tokens.get(10));
-        assertEquals(new Token(TokenType.AT, "@", null, 1, 11, 12), tokens.get(11));
-        assertEquals(new Token(TokenType.EQUAL_EQUAL, "==", null, 1, 12, 14), tokens.get(12));
-        assertEquals(new Token(TokenType.BANG_EQUAL, "!=", null, 1, 14, 16), tokens.get(13));
-        assertEquals(new Token(TokenType.LESS, "<", null, 1, 16, 17), tokens.get(14));
-        assertEquals(new Token(TokenType.GREATER, ">", null, 1, 17, 18), tokens.get(15));
-        assertEquals(new Token(TokenType.GREATER_EQUAL, ">=", null, 1, 18, 20), tokens.get(16));
-        assertEquals(new Token(TokenType.LESS_EQUAL, "<=", null, 1, 20, 22), tokens.get(17));
-        assertEquals(new Token(TokenType.LEFT_SQUARE_BRACKET, "[", null, 1, 22, 23), tokens.get(18));
-        assertEquals(new Token(TokenType.RIGHT_SQUARE_BRACKET, "]", null, 1, 23, 24), tokens.get(19));
-        assertEquals(new Token(TokenType.IMPORT, "use", null, 1, 24, 27), tokens.get(20));
-        assertEquals(new Token(TokenType.FOR, "for", null, 1, 28, 31), tokens.get(21));
-        assertEquals(new Token(TokenType.EOF, "", null, 1, 31, 31), tokens.get(22));
+        assertEquals(new Token(TokenType.EQUAL_EQUAL, "==", null, 1, 11, 13), tokens.get(11));
+        assertEquals(new Token(TokenType.BANG_EQUAL, "!=", null, 1, 13, 15), tokens.get(12));
+        assertEquals(new Token(TokenType.LESS, "<", null, 1, 15, 16), tokens.get(13));
+        assertEquals(new Token(TokenType.GREATER, ">", null, 1, 16, 17), tokens.get(14));
+        assertEquals(new Token(TokenType.GREATER_EQUAL, ">=", null, 1, 17, 19), tokens.get(15));
+        assertEquals(new Token(TokenType.LESS_EQUAL, "<=", null, 1, 19, 21), tokens.get(16));
+        assertEquals(new Token(TokenType.LEFT_SQUARE_BRACKET, "[", null, 1, 21, 22), tokens.get(17));
+        assertEquals(new Token(TokenType.RIGHT_SQUARE_BRACKET, "]", null, 1, 22, 23), tokens.get(18));
+        assertEquals(new Token(TokenType.IMPORT, "use", null, 1, 23, 26), tokens.get(19));
+        assertEquals(new Token(TokenType.FOR, "for", null, 1, 27, 30), tokens.get(20));
+        assertEquals(new Token(TokenType.EOF, "", null, 1, 30, 30), tokens.get(21));
 
-        assertEquals(tokens.size(), 23);
+        assertEquals(tokens.size(), 22);
     }
 
     @Test

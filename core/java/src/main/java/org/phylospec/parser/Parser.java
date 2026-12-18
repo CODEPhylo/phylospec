@@ -15,8 +15,7 @@ import org.phylospec.lexer.TokenType;
 public class Parser {
     /**
      * Parses the following grammar:
-     * import            → "use" IDENTIFIER ( "." IDENTIFIER )* | decorated ;
-     * decorated         → ( "@" IDENTIFIER "(" arguments? ")" )*  observedStatement ;
+     * import            → "use" IDENTIFIER ( "." IDENTIFIER )* | observedStatement ;
      * observedStatement → indexedStatement | statement ( clamping )? ;
      * indexedStatement  → type IDENTIFIER "[" ( IDENTIFIER )+ "] ( "=" | "~" ) indexedExpression ;
      * statement         → type IDENTIFIER ( "=" | "~" ) expression ;
@@ -249,48 +248,6 @@ public class Parser {
             } while (match(TokenType.DOT));
 
             return remember(new Stmt.Import(namespace));
-        }
-
-        return remember(decorated());
-    }
-
-    private Stmt decorated() throws Error {
-        startAstNode();
-
-        while (match(TokenType.AT)) {
-            Token decoratorName = consume(
-                    TokenType.IDENTIFIER,
-                    "Invalid hint.",
-                    "Directly follow the '@' with the name of the engine or extension you want to talk to.",
-                    List.of("@revbayes(discretize=true)"));
-            Expr.Variable decoratorNameVar = new Expr.Variable(decoratorName.lexeme);
-
-            consume(
-                    TokenType.LEFT_PAREN,
-                    "Missing brackets in hint.",
-                    "Follow the engine or extension name with brackets, similar to function calls.",
-                    List.of("@revbayes(discretize=true)"));
-
-            // we are in a bracket, let's ignore EOL statements
-            boolean oldSkipNewLines = skipNewLines;
-            skipNewLines = true;
-
-            try {
-                Expr decorator = finishCall(decoratorNameVar);
-                consume(
-                        TokenType.RIGHT_PAREN,
-                        "Missing closinng brackets in hint.",
-                        "Add the closing brackets ')' at the end of the hint.",
-                        List.of("@revbayes(discretize=true)"));
-
-                // skip all EOL until the next statement
-                skipEOLs();
-
-                Stmt statement = decorated();
-                return remember(new Stmt.Decorated((Expr.Call) decorator, statement));
-            } finally {
-                skipNewLines = oldSkipNewLines;
-            }
         }
 
         return remember(indexedStatement());
@@ -1025,14 +982,14 @@ public class Parser {
             int oldCurrent = current;
             int oldStackSize = astNodeStartPositions.size();
             try {
-                decorated();
+                indexedStatement();
                 // we successfully parsed a statement
                 // let's reset cursor and return to the normal parsing loop
                 current = oldCurrent;
                 return;
             } catch (Error ignored) {
                 // restore the astNodeStartPositions stack to its pre-attempt state,
-                // since startAstNode() calls inside the failed decorated() were never
+                // since startAstNode() calls inside the failed indexedStatement() were never
                 // matched by a remember() call
                 while (astNodeStartPositions.size() > oldStackSize) {
                     astNodeStartPositions.pop();
