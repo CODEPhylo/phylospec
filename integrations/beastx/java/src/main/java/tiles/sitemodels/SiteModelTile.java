@@ -71,7 +71,7 @@ public class SiteModelTile extends GeneratorTile<
                     this.getRootNode(),
                     "BEAST X computes DiscreteGammaInv with a non-zero invariantProportion incorrectly"
                             + " (wrong site-rate weights and mean rate), so it is not supported yet.",
-                    "Leave out invariantProportion, or use the BEAST 3 engine for +I+G models"
+                    "Leave out invariantProportion, or use the BEAST 2.8 engine for +I+G models"
                             + " (see CODEPhylo/phylospec#152).",
                     List.of("DiscreteGammaInv(shape=1.0, numCategories=4, numSites=numSites(data))")
             );

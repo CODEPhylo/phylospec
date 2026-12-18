@@ -109,7 +109,7 @@ class BeastXDataInputCoverageTest {
 
     /**
      * Taxon names are name_species_age_date: ages 1.0, 2.5, 4.0 and dates 2019.0, 2017.5, 2016.0. Both
-     * give tip heights 0, 1.5 and 3.0: like BEAST 3, the youngest tip is at height 0.
+     * give tip heights 0, 1.5 and 3.0: like BEAST 2.8, the youngest tip is at height 0.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("sampledAges")
@@ -169,7 +169,7 @@ class BeastXDataInputCoverageTest {
         assertTrue(error.getMessage().contains("is not set"), error.getMessage());
     }
 
-    /** Like BEAST 3: quoted fields keep delimiters, doubled quotes and line breaks; values are not trimmed. */
+    /** Like BEAST 2.8: quoted fields keep delimiters, doubled quotes and line breaks; values are not trimmed. */
     @Test
     void csvRowsKeepQuotedFieldsAndWhitespace(@TempDir Path directory) throws Exception {
         Path file = directory.resolve("metadata.csv");

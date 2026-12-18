@@ -16,7 +16,7 @@ import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.ParsedType;
 import org.phylospec.components.Type;
 
-/** Resolves engine-independent PhyloSpec types to their BEAST 3 Java representations. */
+/** Resolves engine-independent PhyloSpec types to their BEAST 2.8 Java representations. */
 final class TypeBindings {
 
     private static final String TYPES = "phylospec.types.";

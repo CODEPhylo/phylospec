@@ -125,7 +125,7 @@ public class RelaxedClockTile extends GeneratorTile<BranchRateModel, BeastXState
         );
 
         // Branch rates are the base quantiles of their categories, not rescaled to a mean of 1
-        // on the current tree: BEAST 3 and BEAST X both default to no normalization, and
+        // on the current tree: BEAST 2.8 and BEAST X both default to no normalization, and
         // clockRate times the mean-one base is already the expected branch rate.
         DiscretizedBranchRates relativeRelaxedClock =
                 new DiscretizedBranchRates(

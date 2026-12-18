@@ -385,7 +385,7 @@ public class TreePriorXmlBuilder {
                 );
     }
 
-    /** The classic Bayesian skyline, stepwise as in BEAST 3. The group sizes are always fixed. */
+    /** The classic Bayesian skyline, stepwise as in BEAST 2.8. The group sizes are always fixed. */
     private XmlElement bayesianSkylineTreePrior(
             BeastXState state,
             TreeModel treeModel,

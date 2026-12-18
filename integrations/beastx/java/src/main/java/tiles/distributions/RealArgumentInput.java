@@ -16,7 +16,7 @@ import java.util.Set;
 
 /**
  * A real argument that also accepts a sampled variable of a subtype of Real, such as a
- * PositiveReal or a Probability, as in BEAST 3.
+ * PositiveReal or a Probability, as in BEAST 2.8.
  *
  * <p>A literal or fixed value is tiled as several equivalent scalars, one per domain (Real,
  * NonNegativeReal, PositiveReal, UnitInterval). Accepting all of them would multiply the

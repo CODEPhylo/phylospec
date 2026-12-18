@@ -17,7 +17,7 @@ import org.phylospec.tiling.tiles.TilePriority;
 import phylonco.beast.evolution.likelihood.ReadCountTreeLikelihood;
 import phylonco.beast.evolution.readcountmodel.LikelihoodReadCountModel;
 
-/** BEAST 3 tiles for beast-phylonco: mpileup read counts, GT10 and the read-count tree likelihood. */
+/** BEAST 2.8 tiles for beast-phylonco: mpileup read counts, GT10 and the read-count tree likelihood. */
 @ComponentSource("/phylonco-components.json")
 public final class PhyloncoTileLibrary extends TileLibrary<BEASTState> {
 

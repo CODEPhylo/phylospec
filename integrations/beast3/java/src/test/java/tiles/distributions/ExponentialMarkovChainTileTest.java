@@ -193,7 +193,7 @@ class ExponentialMarkovChainTileTest {
     @ValueSource(strings = {"[1.2,0.0]", "[0.0,1.2]", "[1.2,-0.3]"})
     void nonPositiveObservationsAreRejected(String values) {
         int length = values.split(",").length;
-        // The chain values are PositiveReal, as in BEAST 3's MarkovChainDistribution.
+        // The chain values are PositiveReal, as in BEAST 2.8's MarkovChainDistribution.
         assertThrows(
                 TileApplicationError.class,
                 () -> build("Vector<Real> data ~ ExponentialMarkovChain(initialMean=1.5, numValues=" + length

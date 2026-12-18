@@ -19,7 +19,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
- * Offset(base, offset): the base distribution shifted by offset. As in BEAST 3, the offset may be
+ * Offset(base, offset): the base distribution shifted by offset. As in BEAST 2.8, the offset may be
  * sampled, and the base may be any real distribution, including Truncated.
  */
 public class OffsetTile extends GeneratorTile<

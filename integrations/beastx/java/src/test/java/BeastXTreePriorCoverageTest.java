@@ -227,7 +227,7 @@ public class BeastXTreePriorCoverageTest {
                         "must sum to the number of coalescent events"),
                 Arguments.of("SkylineCoalescent(populationSizes=[1.0, 2.0], groupSizes=[1, 2], taxa=taxa)",
                         "must sum to the number of coalescent events"),
-                // As in BEAST 3, groupSizes does not go with changeTimes.
+                // As in BEAST 2.8, groupSizes does not go with changeTimes.
                 Arguments.of("SkylineCoalescent(populationSizes=[1.0, 2.0], changeTimes=[0.5], groupSizes=[1, 1], taxa=taxa)",
                         "groupSizes")
         );
@@ -453,7 +453,7 @@ public class BeastXTreePriorCoverageTest {
     }
 
     /**
-     * As in BEAST 3, rootAge also applies to an observed tree whose root is at rootAge (the observed
+     * As in BEAST 2.8, rootAge also applies to an observed tree whose root is at rootAge (the observed
      * tree is not rescaled): its density equals the sampled tree's at the same node ages.
      */
     @ParameterizedTest(name = "{0}")
@@ -493,7 +493,7 @@ public class BeastXTreePriorCoverageTest {
     }
 
     /**
-     * As in BEAST 3: rootAge needs contemporaneous taxa and an observed tree whose root is at
+     * As in BEAST 2.8: rootAge needs contemporaneous taxa and an observed tree whose root is at
      * rootAge, and BirthDeath needs birthRate > deathRate.
      */
     @ParameterizedTest

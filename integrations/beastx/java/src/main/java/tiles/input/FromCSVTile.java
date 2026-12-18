@@ -71,7 +71,7 @@ public class FromCSVTile extends GeneratorTile<List<Map<String, String>>, BeastX
         List<String> providedHeaders =
                 this.headersInput.apply(beastState, indexVariables);
 
-        // Core's CSV parser, as in BEAST 3: quoted fields may contain the delimiter, doubled
+        // Core's CSV parser, as in BEAST 2.8: quoted fields may contain the delimiter, doubled
         // quotes or line breaks, and values are kept untrimmed.
         List<List<String>> records =
                 readRecords(beastState.resolveInput(file), delimiter);

@@ -23,7 +23,7 @@ import java.util.Set;
 /**
  * {@code SkylineCoalescent(populationSizes, groupSizes, taxa)}: the classic Bayesian skyline. Group i
  * spans groupSizes[i] consecutive coalescent intervals, counted from the tips, with population size
- * populationSizes[i]. Maps to BEAST X's stepwise {@link BayesianSkylineLikelihood}, as BEAST 3's
+ * populationSizes[i]. Maps to BEAST X's stepwise {@link BayesianSkylineLikelihood}, as BEAST 2.8's
  * BayesianSkylineTile maps to BayesianSkyline.
  */
 public class BayesianSkylineTile extends GeneratorTile<

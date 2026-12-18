@@ -78,7 +78,7 @@ public class BranchRateModelXmlBuilder {
             BeastXState.RelaxedClockSpec spec,
             String id
     ) {
-        // Not normalized on the tree, as in the direct Java path and BEAST 3.
+        // Not normalized on the tree, as in the direct Java path and BEAST 2.8.
         return XmlElement.element("discretizedBranchRates")
                 .withId(id)
                 .withAttribute("overSampling", "1")

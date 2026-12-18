@@ -30,7 +30,7 @@ import java.util.Set;
  * Taxa from a list of taxa, as in Taxa taxa = [taxon(name="a"), taxon(name="b", age=2.0)].
  *
  * <p>The tree priors take a BEAST X {@link Taxa}, which the generic list tile does not build.
- * As in BEAST 3, ages are shifted so that the youngest taxon has age 0: BEAST X measures tip
+ * As in BEAST 2.8, ages are shifted so that the youngest taxon has age 0: BEAST X measures tip
  * heights from the most recent date it has seen anywhere in the JVM, so without a taxon at age 0
  * the same taxa would get different tip heights depending on what was built before. The shifted
  * ages are set on copies, so age(taxon) of the original taxon keeps its given age.</p>

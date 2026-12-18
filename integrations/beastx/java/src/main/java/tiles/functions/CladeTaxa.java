@@ -15,7 +15,7 @@ import java.util.Set;
 /**
  * Tips of a tree selected by their exact names, as for mrca(clade, tree) and age(node, tree).
  *
- * <p>As in BEAST 3, only exact tip names are accepted: species names are not resolved, so a
+ * <p>As in BEAST 2.8, only exact tip names are accepted: species names are not resolved, so a
  * species shared by several tips cannot select one of them silently.</p>
  */
 public final class CladeTaxa {
@@ -60,7 +60,7 @@ public final class CladeTaxa {
                 throw error(
                         node,
                         "Taxon '" + name + "' is not a tip of the tree.",
-                        "Use exact tip names; species names are not supported (as in BEAST 3).",
+                        "Use exact tip names; species names are not supported (as in BEAST 2.8).",
                         example
                 );
             }

@@ -5,7 +5,7 @@ import org.phylospec.annotations.GeneratorMapping;
 import org.phylospec.annotations.InputMapping;
 
 /**
- * PhyloSpec mappings for BEAST 3 core population functions.
+ * PhyloSpec mappings for BEAST 2.8 core population functions.
  *
  * <p>Each nested type is a compile-time declaration only; it is never instantiated. Argument
  * types are derived from the component library. Implementations are written as fully qualified

@@ -55,7 +55,7 @@ import org.phylospec.typeresolver.VariableResolver;
 import org.phylospec.workspace.Workspace;
 import org.xml.sax.SAXException;
 
-/// Top-level entry point for running a PhyloSpec model against BEAST 3.
+/// Top-level entry point for running a PhyloSpec model against BEAST 2.8.
 ///
 /// Orchestrates the full pipeline: lexing and parsing the source, simplifying the AST,
 /// resolving variables and types, applying tiles to build a BEAST object graph, assembling
@@ -282,7 +282,7 @@ public class PhyloSpecRunner {
             Consumer<String> progress,
             boolean rawConsole)
             throws IOException, ParserConfigurationException, SAXException {
-        String checking = "[1/4] Checking syntax, static types and BEAST 3 mappings...";
+        String checking = "[1/4] Checking syntax, static types and BEAST 2.8 mappings...";
         progress.accept(checking);
         CheckedModel checked = check(warningHandler);
         OutputPaths.checkRuntimeOverrides();
@@ -377,7 +377,7 @@ public class PhyloSpecRunner {
             java.util.function.BooleanSupplier cancellationRequested,
             Consumer<String> progress)
             throws IOException, ParserConfigurationException, SAXException {
-        progress.accept("[2/4] Building and initializing the BEAST 3 model...");
+        progress.accept("[2/4] Building and initializing the BEAST 2.8 model...");
         // Native inputs can initialize randomly during tile application, before the MCMC is built.
         Long scriptSeed = declaredSeed(checked.statements);
         Long constructionSeed = scriptSeed;

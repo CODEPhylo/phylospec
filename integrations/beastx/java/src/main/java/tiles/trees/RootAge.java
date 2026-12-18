@@ -26,12 +26,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The rootAge argument of Yule and BirthDeath, following BEAST 3: the density is conditioned on
+ * The rootAge argument of Yule and BirthDeath, following BEAST 2.8: the density is conditioned on
  * the root age. A fixed rootAge keeps the root at that age during MCMC. A sampled rootAge is the
  * root height of the tree: its prior applies to the root height, and the tree operators move it
- * (BEAST 3 moves both together with its RootAgeOperator, which BEAST X XML cannot express).
+ * (BEAST 2.8 moves both together with its RootAgeOperator, which BEAST X XML cannot express).
  *
- * <p>As in BEAST 3, the taxa must be contemporaneous, since the conditioned density assumes that
+ * <p>As in BEAST 2.8, the taxa must be contemporaneous, since the conditioned density assumes that
  * all tips are at age 0.</p>
  */
 public final class RootAge {
@@ -77,7 +77,7 @@ public final class RootAge {
                 throw error(
                         node,
                         generatorName + " with rootAge needs contemporaneous taxa, but '" + taxon.getId() + "' has an age.",
-                        "The root-conditioned density assumes all tips at age 0 (as in BEAST 3). Remove the tip ages or rootAge."
+                        "The root-conditioned density assumes all tips at age 0 (as in BEAST 2.8). Remove the tip ages or rootAge."
                 );
             }
         }
@@ -212,7 +212,7 @@ public final class RootAge {
     }
 
     /**
-     * Moves the fixed root onto a tree observed in place of the default tree. As in BEAST 3, the
+     * Moves the fixed root onto a tree observed in place of the default tree. As in BEAST 2.8, the
      * observed tree is not rescaled: its root must be at rootAge and its tips at age 0.
      */
     public static void bindObservedTree(AstNode node, BeastXState state, TreeModel defaultTree, TreeModel observedTree) {
@@ -248,7 +248,7 @@ public final class RootAge {
                     node,
                     "The observed tree must have its root at rootAge=" + age + " and all tips at age 0, but its root is at "
                             + observedRoot + ".",
-                    "Observed trees are not rescaled (as in BEAST 3). Use the observed root height as rootAge."
+                    "Observed trees are not rescaled (as in BEAST 2.8). Use the observed root height as rootAge."
             );
         }
 

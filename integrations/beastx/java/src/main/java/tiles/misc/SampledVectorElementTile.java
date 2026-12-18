@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * Tiles {@code x[i]} for a sampled vector {@code x} into a live view of that element, like
- * BEAST 3's {@code VectorElement}.
+ * BEAST 2.8's {@code VectorElement}.
  *
  * <p>{@link IndexedTile} indexes lists of objects built once. A sampled vector is one BEAST X
  * parameter whose values change during the run, so its element is a {@link BeastXVectorElement}

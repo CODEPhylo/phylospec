@@ -9,11 +9,11 @@ unphased genotypes, classic Bayesian skyline, read-count error model), in two fo
 - `examples/CRC09.phylospec`: the observation model as one `ReadCountModel(tree, qMatrix, ...)`
   statement, with genotypes, ploidy and coverage already integrated out.
 - `examples/CRC09-explicit.phylospec`: every generative step as in `CRC09.lphy`. The latent
-  genotypes, ploidy and coverage are separate draws, and the BEAST 3 engine integrates them out.
+  genotypes, ploidy and coverage are separate draws, and the BEAST 2.8 engine integrates them out.
 
 ## Status
 
-| Part | Component library | BEAST 3 tile |
+| Part | Component library | BEAST 2.8 tile |
 |------|-------------------|--------------|
 | `fromMpileup`, `ReadCount` type | done (`phylonco`) | done (`FromMpileupTile`, same counting rules as LPhy) |
 | `taxa` / `numTaxa` / `numSites` for `ReadCount` | done (`phylospec.functions.accessor`) | done |

@@ -4,7 +4,7 @@ import org.phylospec.annotations.GeneratorMapping;
 import org.phylospec.annotations.InputMapping;
 
 /**
- * PhyloSpec mappings for BEAST 3 core substitution models.
+ * PhyloSpec mappings for BEAST 2.8 core substitution models.
  *
  * <p>Inputs that follow the {@code argument -> argumentInput} convention (for example
  * {@code kappa -> kappaInput}, {@code rateAC -> rateACInput}) are matched automatically; only

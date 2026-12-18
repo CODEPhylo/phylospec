@@ -66,7 +66,7 @@ final class TaxonMetadata {
     }
 
     /**
-     * Ages are shifted so that the youngest taxon has age 0, as BEAST 3 does for an age trait
+     * Ages are shifted so that the youngest taxon has age 0, as BEAST 2.8 does for an age trait
      * and as the date path below already does.
      *
      * <p>BEAST X measures tip heights from the most recent date it has seen anywhere in the JVM

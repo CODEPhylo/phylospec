@@ -21,7 +21,8 @@ public final class PositivePartitionRate extends CalculationNode implements Real
         double rate = get();
         if (!(rate > 0.0) || !Double.isFinite(rate)) {
             throw new IllegalArgumentException(
-                    "The BEAST 3 backend requires a finite, strictly positive PhyloCTMC rate; received " + rate + ".");
+                    "The BEAST 2.8 backend requires a finite, strictly positive PhyloCTMC rate; received " + rate
+                            + ".");
         }
     }
 

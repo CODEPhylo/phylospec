@@ -1,5 +1,5 @@
 <!--
-    Registers the BEAST classes defined by the PhyloSpec BEAST 3 integration, so BEAST's XMLParser
+    Registers the BEAST classes defined by the PhyloSpec BEAST 2.8 integration, so BEAST's XMLParser
     can create them when it loads an exported analysis. BEAST reads this file from the classpath,
     which is how the packaged CLI runs. BeastServiceRegistrationTest checks that every such class
     is listed here.

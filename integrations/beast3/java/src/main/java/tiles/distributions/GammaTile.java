@@ -29,7 +29,7 @@ public class GammaTile extends GeneratorTile<BoundDistribution<RealScalarParam<P
 
         Gamma distribution = new Gamma();
         beastState.setInput(distribution, distribution.alphaInput, shape);
-        // betaInput is the rate (lambda) parameter in BEAST3's Gamma
+        // betaInput is the rate (lambda) parameter in BEAST 2.8's Gamma
         beastState.setInput(distribution, distribution.betaInput, rate);
 
         RealScalarParam<PositiveReal> defaultState = new RealScalarParam<>(1.0, PositiveReal.INSTANCE);

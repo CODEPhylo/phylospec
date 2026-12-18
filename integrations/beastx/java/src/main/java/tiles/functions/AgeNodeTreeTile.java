@@ -43,7 +43,7 @@ public class AgeNodeTreeTile extends GeneratorTile<RealScalar<NonNegativeReal>, 
         TreeModel tree =
                 this.treeInput.apply(beastState, indexVariables);
 
-        // The most recent common ancestor of a single tip is the tip itself (as in BEAST 3).
+        // The most recent common ancestor of a single tip is the tip itself (as in BEAST 2.8).
         // A TMRCAStatistic stays live during MCMC and has a BEAST X XML element.
         TMRCAStatistic statistic =
                 CladeTaxa.mrcaStatistic(

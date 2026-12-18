@@ -59,7 +59,7 @@ public class ExponentialMarkovChainTile extends GeneratorTile<
             );
         }
 
-        // Every value starts at the initial mean, as in BEAST 3.
+        // Every value starts at the initial mean, as in BEAST 2.8.
         double[] defaultValues = new double[numValues];
         Arrays.fill(defaultValues, initialMean.getParameterValue(0));
 

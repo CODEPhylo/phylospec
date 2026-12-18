@@ -105,7 +105,7 @@ class CliDistributionIT {
         assertTrue(help.stdout().contains("run"), help.details());
         Result version = launch("--version");
         assertEquals(0, version.exitCode(), version.details());
-        assertTrue(version.stdout().contains("PhyloSpec BEAST 3 integration "), version.details());
+        assertTrue(version.stdout().contains("PhyloSpec BEAST 2.8 integration "), version.details());
         assertTrue(version.stdout().contains("BEAST runtime "), version.details());
         assertFalse(version.stdout().contains("unavailable"), version.details());
         assertFalse(version.stdout().contains("${"), version.details());

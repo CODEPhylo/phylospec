@@ -1,5 +1,5 @@
 // CRC09, explicit form: the same model as CRC09.phylospec, with every generative step
-// stated as in CRC09.lphy (latent genotypes, ploidy and coverage). The BEAST 3 engine
+// stated as in CRC09.lphy (latent genotypes, ploidy and coverage). The BEAST 2.8 engine
 // integrates the latent variables out, so both forms build the same likelihood.
 
 use phylonco

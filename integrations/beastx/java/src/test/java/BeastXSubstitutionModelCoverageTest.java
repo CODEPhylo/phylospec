@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * PhyloCTMC with Q built here from the model's definition.
  *
  * <p>Reversible models are written as q(i, j) = s(i, j) * pi(j), scaled to one expected
- * substitution per unit time (core does not state the scaling; BEAST X and BEAST 3 both use it).
+ * substitution per unit time (core does not state the scaling; BEAST X and BEAST 2.8 both use it).
  * Each row is checked in memory and after an XML round trip, at states where its sampled
  * parameters change, so a frozen parameter also fails.</p>
  */

@@ -149,7 +149,7 @@ class BeastXLikelihoodCoverageTest {
 
     /**
      * Gamma site rates by the median of each of k equal-probability categories, scaled to mean 1
-     * (Yang 1994; BEAST X and BEAST 3 both discretize this way).
+     * (Yang 1994; BEAST X and BEAST 2.8 both discretize this way).
      */
     private static double[][] gammaCategories(double shape, int k) {
         double[] rates = new double[k];
@@ -168,7 +168,7 @@ class BeastXLikelihoodCoverageTest {
 
     /**
      * Relaxed-clock rates: clockRate times the base log-normal quantile of each branch's category,
-     * without rescaling on the tree (as in BEAST 3).
+     * without rescaling on the tree (as in BEAST 2.8).
      */
     private static ToDoubleFunction<NodeRef> relaxedClockRates(TreeModel tree, Function<String, Parameter> parameters,
                                                                double logMean, double logSd) {

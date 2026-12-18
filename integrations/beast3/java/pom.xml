@@ -15,8 +15,8 @@
     <artifactId>phylospec-beast3</artifactId>
     <packaging>jar</packaging>
 
-    <name>PhyloSpec BEAST 3 Integration</name>
-    <description>PhyloSpec parser and mapper for BEAST 3 phylogenetic models</description>
+    <name>PhyloSpec BEAST 2.8 Integration</name>
+    <description>PhyloSpec parser and mapper for BEAST 2.8 phylogenetic models</description>
 
     <dependencies>
         <!-- PhyloSpec core -->
@@ -36,7 +36,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- BEAST 3 base library -->
+        <!-- BEAST 2.8 base library -->
         <dependency>
             <groupId>io.github.compevol</groupId>
             <artifactId>beast-base</artifactId>

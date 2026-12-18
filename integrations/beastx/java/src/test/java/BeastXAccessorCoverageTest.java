@@ -94,7 +94,7 @@ class BeastXAccessorCoverageTest {
         assertTrue(tooLarge.getMessage().contains("greater than the number of elements"), tooLarge.getMessage());
     }
 
-    /** Like BEAST 3, the youngest taxon is at height 0; the species is kept. */
+    /** Like BEAST 2.8, the youngest taxon is at height 0; the species is kept. */
     @Test
     void aListOfTaxaGivesTheTipHeights() throws Exception {
         String source = """
@@ -164,7 +164,7 @@ class BeastXAccessorCoverageTest {
             "Age a = mrca(clade=[\"A\", \" \"], tree=tree)"
     })
     void onlyExactTipNamesAreAccepted(String statement) {
-        // As in BEAST 3: species names (here "human") and blank names are rejected.
+        // As in BEAST 2.8: species names (here "human") and blank names are rejected.
         Exception error = assertThrows(Exception.class, () -> new PhyloSpecRunner(
                 "Alignment data = fromNexus(file=\"" + NEXUS + "\")\n"
                         + "Tree tree ~ Yule(birthRate=1.0, taxa=taxa(alignment=data))\n" + statement + "\n"

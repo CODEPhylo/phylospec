@@ -31,7 +31,7 @@ public final class BirthDeathRateValue extends CalculationNode implements RealSc
             // This region is allowed by core, but is outside the native model's supported range.
             // Returning -Infinity would silently impose a new constraint on the user's posterior.
             throw new IllegalArgumentException(
-                    "The current BEAST 3 BirthDeath(birthRate, deathRate) implementation requires birthRate > deathRate; "
+                    "The current BEAST 2.8 BirthDeath(birthRate, deathRate) implementation requires birthRate > deathRate; "
                             + "birthRate=" + birth + ", deathRate=" + death + ". "
                             + "The unsupported region is not treated as zero probability.");
         }

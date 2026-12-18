@@ -8,7 +8,7 @@ PhyloSpec provides a standardized way to describe phylogenetic modeling componen
 
 ## First Steps
 
-- To check and run scripts with the BEAST 3 command line, see the [CLI installation and usage guide](docs/beast3-cli.md).
+- To check and run scripts with the BEAST 2.8 command line, see the [CLI installation and usage guide](docs/beast3-cli.md).
 - Check out our [website](https://codephylo.github.io/phylospec).
 - Check out the [PRs](https://github.com/CODEPhylo/phylospec/pulls?q=is%3Apr+) and [our Blog](https://codephylo.github.io/phylospec/blog) for the latest progress.
 - Check out the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=CodePhylo.PhyloSpec) and the [OpenVSX extension](https://open-vsx.org/extension/CodePhylo/PhyloSpec).
@@ -38,7 +38,7 @@ PhyloSpec provides a standardized way to describe phylogenetic modeling componen
 │       │       └── types/            # Complex types (Matrix, Vector, etc.)
 │       └── src/test/                 # Unit and integration tests
 ├── integrations/                     # Engine-specific integrations
-│   └── beast3/java/                  # BEAST 3 integration
+│   └── beast3/java/                  # BEAST 2.8 integration
 │   └── beastx/java/                  # BEAST X integration
 ├── scripts/                          # Misc. scripts for developers
 ├── tools/                            # Related tools
@@ -90,7 +90,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 - [Bayesian Model Builder](https://github.com/alexeid/bayesian-model-builder) - Web app for constructing phylogenetic models
 - [RevBayes](https://revbayes.github.io/) - Bayesian phylogenetic inference engine
-- [BEAST 3](https://www.beast2.org/) - Bayesian evolutionary analysis platform
+- [BEAST 2](https://www.beast2.org/) - Bayesian evolutionary analysis platform
 
 ## Citation
 

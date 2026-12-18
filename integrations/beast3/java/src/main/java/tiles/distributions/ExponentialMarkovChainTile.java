@@ -24,7 +24,7 @@ import tiling.LiveExponentialMarkovChainDistribution;
 
 /**
  * Fixed-length exponential chain: x[0] ~ Exp(mean = initialMean) and x[i] ~ Exp(mean = x[i-1]).
- * The values are positive, as in BEAST 3's {@code MarkovChainDistribution}, so the chain can feed
+ * The values are positive, as in BEAST 2.8's {@code MarkovChainDistribution}, so the chain can feed
  * positive vector inputs such as skyline population sizes.
  */
 public class ExponentialMarkovChainTile

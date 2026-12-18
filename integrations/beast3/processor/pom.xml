@@ -16,7 +16,7 @@
     <artifactId>phylospec-beast3-tile-processor</artifactId>
     <packaging>jar</packaging>
 
-    <name>PhyloSpec BEAST 3 Tile Processor</name>
+    <name>PhyloSpec BEAST 2.8 Tile Processor</name>
 
     <dependencies>
         <dependency>

@@ -153,7 +153,7 @@ public class PhyloSpecCliTest {
         }
         CliResult version = invoke("--version", "--library", "missing-library");
         assertEquals(0, version.exitCode(), version.stderr());
-        assertTrue(version.stdout().contains("PhyloSpec BEAST 3 integration "));
+        assertTrue(version.stdout().contains("PhyloSpec BEAST 2.8 integration "));
         assertFalse(version.stdout().contains("version unavailable"), version.stdout());
         assertFalse(version.stdout().contains("${"), version.stdout());
         assertTrue(version.stdout().contains("BEAST runtime " + BEASTVersion2.INSTANCE.getVersionString()));
@@ -319,7 +319,7 @@ public class PhyloSpecCliTest {
         assertEquals(0, result.exitCode(), result.stderr());
         assertTrue(result.stdout().contains("libraries: beast2"));
         assertTrue(result.stdout().contains("No MCMC was run."));
-        assertTrue(result.stdout().contains("Checked: syntax, static types and available BEAST 3 mappings."));
+        assertTrue(result.stdout().contains("Checked: syntax, static types and available BEAST 2.8 mappings."));
         assertTrue(result.stdout().contains("Not checked: complete input-data validity, native model initialization"));
         assertTrue(result.stdout().contains("use 'phylospec run'"));
         try (var files = Files.list(directory)) {
@@ -347,7 +347,7 @@ public class PhyloSpecCliTest {
                 assertTrue(failure.stdout().isEmpty());
             } else {
                 assertEquals(
-                        "[1/4] Checking syntax, static types and BEAST 3 mappings..." + System.lineSeparator(),
+                        "[1/4] Checking syntax, static types and BEAST 2.8 mappings..." + System.lineSeparator(),
                         failure.stdout());
                 assertFalse(Files.exists(directory.resolve("runs")));
             }
@@ -411,7 +411,7 @@ public class PhyloSpecCliTest {
         Files.writeString(source, "Real x ~ Normal(mean=0.0, sd=1.0)");
         CliResult version = launch(work, "--version");
         assertEquals(0, version.exitCode(), version.stderr());
-        assertTrue(version.stdout().contains("PhyloSpec BEAST 3 integration "));
+        assertTrue(version.stdout().contains("PhyloSpec BEAST 2.8 integration "));
         assertFalse(version.stdout().contains("version unavailable"));
         CliResult checked = launch(work, "check", source.toString());
         assertEquals(0, checked.exitCode(), checked.stderr());

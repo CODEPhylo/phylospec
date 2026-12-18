@@ -14,7 +14,7 @@ import java.util.Map;
  * <p>The tiling consistency check only follows TileInput fields. A tile that keeps its children
  * elsewhere, such as a list of logged variables, must report them in
  * {@link Tile#getWiredUpInputs()}; otherwise it can pick a different but equivalent tiling of a
- * shared draw, and the draw is built twice (as BEAST 3's ListVectorTile also notes).</p>
+ * shared draw, and the draw is built twice (as BEAST 2.8's ListVectorTile also notes).</p>
  */
 public final class WiredInputs {
 

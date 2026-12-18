@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 import java.util.spi.ToolProvider;
 
-/** Runs a packaged engine tool without exposing the BEAST 3 host classpath. */
+/** Runs a packaged engine tool without exposing the BEAST 2.8 host classpath. */
 final class InstalledEngineTool {
     private InstalledEngineTool() {}
 

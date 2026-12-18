@@ -43,11 +43,11 @@ public final class PhyloSpecCli {
               --run-name <prefix>    Run only: relative output prefix (default: script name)
               --debug                Show raw BEAST console output and failure stack traces
               -h, --help              Show this help
-              --version              Show PhyloSpec and the default BEAST 3 runtime versions
+              --version              Show PhyloSpec and the default BEAST 2.8 runtime versions
               --                     Treat remaining arguments as file names
 
             BEAST X check/export/run uses its base library 'beastX' and does not load local adapters.
-            BEAST 3 check/export/run default to the base library 'beast2' (its existing internal ID).
+            BEAST 2.8 check/export/run default to the base library 'beast2'.
             When libraries are specified, 'beast2' is appended only if absent.
             Adapter paths use the command's working directory and contain direct *.jar files.
             Use --library to select an adapter; supplying its directory does not select it.
@@ -144,7 +144,7 @@ public final class PhyloSpecCli {
             return 0;
         }
         if (options.version()) {
-            out.println("PhyloSpec BEAST 3 integration " + phyloSpecVersion());
+            out.println("PhyloSpec BEAST 2.8 integration " + phyloSpecVersion());
             out.println("BEAST runtime " + BEASTVersion2.INSTANCE.getVersionString());
             String beastX = installedBeastXVersion();
             if (beastX != null) out.println("BEAST X runtime " + beastX);
@@ -182,7 +182,7 @@ public final class PhyloSpecCli {
             }
             out.println("Check passed (engine: beast3; libraries: " + String.join(",", options.libraries())
                     + "). No MCMC was run.");
-            out.println("Checked: syntax, static types and available BEAST 3 mappings.");
+            out.println("Checked: syntax, static types and available BEAST 2.8 mappings.");
             out.println("Not checked: complete input-data validity, native model initialization or MCMC convergence.");
             out.println("Next: use 'phylospec run' with the same script and library/adapter options.");
             return;
@@ -190,7 +190,7 @@ public final class PhyloSpecCli {
 
         if (options.command() == Command.EXPORT) {
             Long seed = runner.exportXml(options.xmlFile(), warningHandler);
-            out.println("Exported BEAST 3 analysis: "
+            out.println("Exported BEAST 2.8 analysis: "
                     + options.xmlFile().toAbsolutePath().normalize());
             if (seed != null) out.println(seedNote(seed));
             return;

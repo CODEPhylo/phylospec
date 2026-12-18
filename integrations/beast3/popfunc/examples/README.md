@@ -18,7 +18,7 @@ To understand or extend the adapter, follow [Add a model](#add-a-model),
 
 ## Initial state
 
-The BEAST 3 LogNormal Tiles use the prior median as the starting value:
+The BEAST 2.8 LogNormal Tiles use the prior median as the starting value:
 `exp(logMean)`, or `exp(log(mean) - 0.5 * logSd * logSd)` for the real-space
 parameterization. Beta retains its starting value of `0.5`. This example therefore
 starts with `initialPopulationSize = exp(5)`, `growthRate = exp(-0.95)`,
@@ -56,7 +56,7 @@ These three choices have different jobs:
 | Choice | What it does |
 | --- | --- |
 | `--adapter-path "$POPFUNC_DIR"` | Makes the JARs directly inside the unpacked directory available to this command. It does not download, install, or automatically select a package. |
-| `--library popfunc` | Selects the PopFunc mappings. The CLI also includes the base library, whose existing internal ID is `beast2`; this workflow runs BEAST 3. |
+| `--library popfunc` | Selects the PopFunc mappings. The CLI also includes the BEAST 2.8 base library, `beast2`. |
 | `use popfunc.functions.coalescent` in the script | Allows short names such as `gompertzF0PopulationFunction`. It does not load JARs. |
 
 The CLI discovers the registered provider, loads its component JSON and mappings,
@@ -222,7 +222,7 @@ Use the following dependency baseline:
 
 | Dependency | Current coordinate or source |
 | --- | --- |
-| BEAST 3 runtime | `io.github.compevol:beast-base:2.8.0-beta7` and `io.github.compevol:beast-pkgmgmt:2.8.0-beta7` |
+| BEAST 2.8 runtime | `io.github.compevol:beast-base:2.8.0-beta7` and `io.github.compevol:beast-pkgmgmt:2.8.0-beta7` |
 | Native PopFunc models | `io.github.linguaphylo:popfunc-beast:0.1.0-SNAPSHOT` |
 | Native PopFunc source | Public repository [LinguaPhylo/PopFunc](https://github.com/LinguaPhylo/PopFunc), commit [`527e214274620fb4c834802fcae21adfbf4f6a3b`](https://github.com/LinguaPhylo/PopFunc/commit/527e214274620fb4c834802fcae21adfbf4f6a3b) (`beast3 migration`) |
 | PhyloSpec core, BEAST integration, and processor | Built from this checkout by Maven's `-am` option |

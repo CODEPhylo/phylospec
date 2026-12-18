@@ -27,7 +27,7 @@ import java.util.List;
  * BirthDeath(birthRate, deathRate). BEAST X's model takes the diversification rate and the turnover,
  * so they are derived from the two rates and follow them when they are sampled.
  *
- * <p>As in BEAST 3, birthRate must be greater than deathRate: the model is not defined for the other
+ * <p>As in BEAST 2.8, birthRate must be greater than deathRate: the model is not defined for the other
  * rates. Fixed rates with birthRate &lt;= deathRate fail explicitly, and a sampled rate whose
  * starting value violates it is moved into the defined region; a proposal that reaches it during MCMC
  * makes the density NaN, which BEAST X reports as a numerical error and rejects.</p>
@@ -93,7 +93,7 @@ public class BirthDeathRatesTile extends GeneratorTile<
                     this.getRootNode(),
                     "BirthDeath(birthRate, deathRate) needs birthRate > deathRate, but starts at birthRate="
                             + birthRate.getParameterValue(0) + " and deathRate=" + deathRate.getParameterValue(0) + ".",
-                    "The model is not defined otherwise (as in BEAST 3). Use rates or priors whose starting values have birthRate > deathRate.",
+                    "The model is not defined otherwise (as in BEAST 2.8). Use rates or priors whose starting values have birthRate > deathRate.",
                     List.of("Tree tree ~ BirthDeath(birthRate=2.0, deathRate=1.0, taxa=taxa)")
             );
         }

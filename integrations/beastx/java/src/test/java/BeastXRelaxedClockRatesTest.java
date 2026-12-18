@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Relaxed-clock branch rates of BEAST X: each rate is clockRate times the base quantile of the branch's
- * category, without rescaling on the tree (as in BEAST 3). Proposals update the rates and a rejected
+ * category, without rescaling on the tree (as in BEAST 2.8). Proposals update the rates and a rejected
  * proposal restores them.
  */
 class BeastXRelaxedClockRatesTest {

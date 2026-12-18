@@ -26,7 +26,7 @@ final class LocalAdapterBundles implements AutoCloseable {
             "runner/PhyloSpecRunner.class",
             "beast/base/core/BEASTObject.class",
             "beast/pkgmgmt/BEASTClassLoader.class",
-            // The BEAST 3 runtime supplies BEASTLabs and its required Nashorn engine.
+            // The BEAST 2.8 runtime supplies BEASTLabs and its required Nashorn engine.
             "beastlabs/math/distributions/WeightedDirichlet.class",
             "org/openjdk/nashorn/api/scripting/NashornScriptEngineFactory.class");
 
