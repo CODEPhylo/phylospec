@@ -22,7 +22,7 @@ import org.phylospec.parser.Parser;
  */
 public class Formatter {
 
-    public static final int DEFAULT_MAX_WIDTH = 100;
+    public static final int DEFAULT_MAX_WIDTH = 60;
     public static final int INDENT_WIDTH = 4;
 
     private final int maxWidth;

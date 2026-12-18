@@ -63,7 +63,9 @@ public class FormatterTest {
                 @revbayes(discretize=true)
                 @beast2(a=1)
                 Real x ~ Exponential(1.0) observed between [20.0, 30.0]
-                Real y[i, j] ~ Normal(mean=0.0, sd=1.0) observed as 1.0 for i in 1:10 for j in 1:2
+                Real y[i, j] ~ Normal(
+                    mean=0.0, sd=1.0
+                ) observed as 1.0 for i in 1:10 for j in 1:2
                 Real z ~ Normal(mean=0.0, sd=1.0) observed as 3.0
                 """);
     }
@@ -108,8 +110,7 @@ public class FormatterTest {
                 """, """
                 Tree tree ~ Yule(
                     birthRate~LogNormal(
-                        logMean=0.0,
-                        logSd=1.0
+                        logMean=0.0, logSd=1.0
                     ),
                     taxa=taxa(alignment),
                     rootAge=10.0 Myr

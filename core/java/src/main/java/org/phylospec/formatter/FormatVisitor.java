@@ -254,7 +254,8 @@ class FormatVisitor implements AstVisitor<Doc, Doc, Doc> {
     }
 
     /**
-     * Prints the comma-separated items within brackets. If they do not fit onto one line,
+     * Prints the comma-separated items within brackets. If they do not fit onto one line, the
+     * items are moved to an indented line of their own, and if they do not fit there either,
      * every item gets its own line. Lists of short literals fill the lines instead.
      */
     private Doc printBrackets(AstNode owner, String opening, List<? extends AstNode> items, String closing) {
@@ -271,7 +272,8 @@ class FormatVisitor implements AstVisitor<Doc, Doc, Doc> {
         }
 
         Doc content = this.canFill(owner, items) ? this.printFilledItems(items) : this.printItems(items, comments);
-        parts.add(Doc.indent(Doc.SOFT_LINE, content));
+        // the items are kept on a single line if they fit, even if the brackets have to be broken
+        parts.add(Doc.indent(Doc.SOFT_LINE, Doc.group(content)));
 
         this.bracketDepth--;
 
