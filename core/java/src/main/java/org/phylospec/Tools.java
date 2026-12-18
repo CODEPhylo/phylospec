@@ -1,6 +1,7 @@
 package org.phylospec;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -14,7 +15,10 @@ import java.util.ArrayList;
 import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.phylospec.ast.Stmt;
+import org.phylospec.cli.CommandArguments;
+import org.phylospec.cli.ComponentSearch;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
@@ -45,7 +49,13 @@ import org.phylospec.workspace.Workspace;
 /// - `to-json file.phylospec` - converts the given script into JSON and prints it to stdout.
 /// - `json-schema` - prints the JSON schema of the JSON representation of PhyloSpec scripts to
 // stdout.
+/// - `find [query] [--kind distribution|function|type] [--namespace prefix] [--returns Type] [--takes Type]
+// [--library file.json]...` - searches the loaded component libraries and prints the matches as JSON.
+/// - `describe Name [--library file.json]...` - prints everything known about the generators and types with
+// the given name as JSON. Exits with 1 if there is no such component.
 public class Tools {
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
     public static void main(String[] args) throws IOException, JSONConverter.JsonConversionError {
         if (args.length == 0) {
             throw new RuntimeException("At least one argument with the tool name has to be provided.");
@@ -58,6 +68,8 @@ public class Tools {
             case "to-json" -> convertToJson(args);
             case "to-rev" -> convertToRev(args);
             case "to-lphy" -> convertToLPhy(args);
+            case "find" -> System.exit(find(args, System.out, System.err));
+            case "describe" -> System.exit(describe(args, System.out, System.err));
             default -> throw new InputMismatchException("Unknown tool " + toolName);
         }
     }
@@ -259,6 +271,143 @@ public class Tools {
             return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(report);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Could not serialise the validation report.", e);
+        }
+    }
+
+    /**
+     * Searches the component libraries and prints the matching distributions, functions and types
+     * as JSON, best matches first.
+     *
+     * <p>The report has the form:
+     *
+     * <pre>{@code
+     * {
+     *   "query": {"text": "birth", "kind": null, "namespace": null, "returns": null, "takes": null},
+     *   "count": 1,
+     *   "matches": [
+     *     {
+     *       "kind": "distribution",
+     *       "name": "Yule",
+     *       "qualifiedName": "phylospec.distributions.tree.Yule",
+     *       "namespace": "phylospec.distributions.tree",
+     *       "library": "...",
+     *       "description": "...",
+     *       "produces": "Tree<;numTaxa=taxa.num>",
+     *       "signature": "Yule(birthRate: PositiveReal, taxa: Taxa) -> Tree<;numTaxa=taxa.num>",
+     *       "template": "Yule(birthRate=<PositiveReal>, taxa=<Taxa>)"
+     *     }
+     *   ]
+     * }
+     * }</pre>
+     *
+     * @return the process exit code: 0 on success and 2 if the arguments are invalid or a library
+     *     cannot be read
+     */
+    static int find(String[] args, PrintStream out, PrintStream err) {
+        String usage = "Usage: find [query] [--kind distribution|function|type] [--namespace prefix]"
+                + " [--returns Type] [--takes Type] [--library file.json]...";
+
+        CommandArguments arguments;
+        try {
+            arguments = CommandArguments.parse(
+                    args, Set.of("--json"), Set.of("--kind", "--namespace", "--returns", "--takes", "--library"));
+        } catch (CommandArguments.UsageError e) {
+            err.println(e.getMessage());
+            err.println(usage);
+            return 2;
+        }
+
+        String kindName = arguments.getOption("--kind", null);
+        ComponentSearch.Kind kind = kindName == null ? null : ComponentSearch.Kind.fromString(kindName);
+        if (kindName != null && kind == null) {
+            err.println("Unknown kind " + kindName + ".");
+            err.println(usage);
+            return 2;
+        }
+
+        List<ComponentLibrary> libraries;
+        try {
+            libraries = loadComponentLibraries(arguments);
+        } catch (IOException e) {
+            err.println("Could not read a component library: " + e.getMessage());
+            return 2;
+        }
+
+        ComponentSearch.Query query = new ComponentSearch.Query(
+                arguments.positionals().isEmpty() ? null : String.join(" ", arguments.positionals()),
+                kind,
+                arguments.getOption("--namespace", null),
+                arguments.getOption("--returns", null),
+                arguments.getOption("--takes", null));
+        ArrayNode matches = new ComponentSearch(libraries).find(query);
+
+        ObjectNode report = JSON_MAPPER.createObjectNode();
+        ObjectNode queryNode = report.putObject("query");
+        queryNode.put("text", query.text());
+        queryNode.put("kind", kindName == null ? null : kind.toString());
+        queryNode.put("namespace", query.namespace());
+        queryNode.put("returns", query.returns());
+        queryNode.put("takes", query.takes());
+        report.put("count", matches.size());
+        report.set("matches", matches);
+
+        out.println(toPrettyJson(report));
+        return 0;
+    }
+
+    /**
+     * Prints everything known about the generators and types with the given (qualified or
+     * unqualified) name as JSON: their arguments, constraints, examples and, for types, their
+     * properties, subtypes and the generators producing them.
+     *
+     * @return the process exit code: 0 if a component was found, 1 if not (the report then lists
+     *     the closest names under {@code suggestions}), and 2 if the arguments are invalid or a
+     *     library cannot be read
+     */
+    static int describe(String[] args, PrintStream out, PrintStream err) {
+        String usage = "Usage: describe Name [--library file.json]...";
+
+        CommandArguments arguments;
+        try {
+            arguments = CommandArguments.parse(args, Set.of("--json"), Set.of("--library"));
+        } catch (CommandArguments.UsageError e) {
+            err.println(e.getMessage());
+            err.println(usage);
+            return 2;
+        }
+        if (arguments.positionals().size() != 1) {
+            err.println(usage);
+            return 2;
+        }
+
+        List<ComponentLibrary> libraries;
+        try {
+            libraries = loadComponentLibraries(arguments);
+        } catch (IOException e) {
+            err.println("Could not read a component library: " + e.getMessage());
+            return 2;
+        }
+
+        ObjectNode description =
+                new ComponentSearch(libraries).describe(arguments.positionals().getFirst());
+        out.println(toPrettyJson(description));
+        return description.get("found").asBoolean() ? 0 : 1;
+    }
+
+    /** Loads the core component libraries and every library passed with {@code --library}. */
+    private static List<ComponentLibrary> loadComponentLibraries(CommandArguments arguments) throws IOException {
+        List<ComponentLibrary> libraries = new ArrayList<>(ComponentResolver.loadCoreComponentLibraries());
+        for (String libraryFile : arguments.getOptions("--library")) {
+            libraries.add(ComponentResolver.loadLibraryFromFile(libraryFile));
+        }
+        return libraries;
+    }
+
+    private static String toPrettyJson(JsonNode node) {
+        try {
+            return JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialise the report.", e);
         }
     }
 
