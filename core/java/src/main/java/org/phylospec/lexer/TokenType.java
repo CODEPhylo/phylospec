@@ -48,6 +48,9 @@ public enum TokenType {
     OBSERVED_AS,
     OBSERVED_BETWEEN,
 
+    // comments (only reported separately by the lexer, never part of the token stream)
+    COMMENT,
+
     // terminators
     EOL,
     EOF;

@@ -32,7 +32,7 @@ import picocli.CommandLine.Spec;
         name = "phylospec-tools",
         description = "Tools to work with PhyloSpec scripts and component libraries.",
         footer = "%nNew to PhyloSpec? Run `guide`.",
-        subcommands = {ValidateTool.class, ComponentTools.Find.class, ComponentTools.Describe.class})
+        subcommands = {ValidateTool.class, FormatTool.class, ComponentTools.Find.class, ComponentTools.Describe.class})
 public class Tools {
     static final ObjectMapper JSON_MAPPER = new ObjectMapper();
     static final String SCRIPT_DESCRIPTION = "The script to read, or - to read it from stdin.";

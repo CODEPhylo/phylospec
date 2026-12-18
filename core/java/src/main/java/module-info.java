@@ -17,6 +17,7 @@ module org.phylospec.core {
     exports org.phylospec.domain;
     exports org.phylospec.engines;
     exports org.phylospec.errors;
+    exports org.phylospec.formatter;
     exports org.phylospec.lexer;
     exports org.phylospec.lsp;
     exports org.phylospec.parser;
