@@ -179,9 +179,6 @@ public class ScriptFilesParserTest {
         if (statement instanceof Stmt.Draw draw) {
             return !resolver.resolveTypeSet(draw.expression).isEmpty();
         }
-        if (statement instanceof Stmt.Decorated decorated) {
-            return hasResolvedValue(decorated.statement, resolver);
-        }
         return true;
     }
 

@@ -13,7 +13,6 @@ public enum TokenType {
     SLASH,
     STAR,
     TILDE,
-    AT,
     LEFT_SQUARE_BRACKET,
     RIGHT_SQUARE_BRACKET,
     DOLLAR,
