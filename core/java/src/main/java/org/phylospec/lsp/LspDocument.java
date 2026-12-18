@@ -9,6 +9,8 @@ import org.eclipse.lsp4j.services.LanguageClient;
 import org.phylospec.Validator;
 import org.phylospec.ast.*;
 import org.phylospec.components.*;
+import org.phylospec.formatter.Formatter;
+import org.phylospec.formatter.FormatterException;
 import org.phylospec.lexer.Range;
 import org.phylospec.lexer.Token;
 import org.phylospec.lexer.TokenType;
@@ -20,7 +22,7 @@ import org.phylospec.workspace.Workspace;
 /**
  * This class implements the actual LSP responses for a given document.
  * It supports parsing and type error diagnostics, hover information,
- * and basic auto-completion.
+ * basic auto-completion, and formatting.
  */
 class LspDocument {
     private final String uri;
@@ -578,6 +580,58 @@ class LspDocument {
             return token;
         }
         return null;
+    }
+
+    /**
+     * Returns the edits formatting the whole document. No edits are returned if the document
+     * is already formatted or contains syntax errors.
+     */
+    public List<TextEdit> getFormattingEdits() {
+        try {
+            return computeFormattingEdits(this.content);
+        } catch (IllegalStateException e) {
+            this.client.logMessage(new MessageParams(MessageType.Error, e.getMessage()));
+            return List.of();
+        }
+    }
+
+    /**
+     * Returns the edits formatting the given content. No edits are returned if the content
+     * is already formatted or contains syntax errors.
+     */
+    static List<TextEdit> computeFormattingEdits(String content) {
+        String formatted;
+        try {
+            formatted = new Formatter().format(content);
+        } catch (FormatterException e) {
+            // syntax errors are already reported as diagnostics
+            return List.of();
+        }
+
+        if (formatted.equals(content)) return List.of();
+
+        org.eclipse.lsp4j.Range wholeDocument =
+                new org.eclipse.lsp4j.Range(new Position(0, 0), getEndPosition(content));
+        return List.of(new TextEdit(wholeDocument, formatted));
+    }
+
+    /**
+     * Returns the position after the last character of the given content.
+     */
+    private static Position getEndPosition(String content) {
+        int line = 0;
+        int lineStart = 0;
+
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+            if (c == '\r' && i + 1 < content.length() && content.charAt(i + 1) == '\n') i++;
+            if (c == '\r' || c == '\n') {
+                line++;
+                lineStart = i + 1;
+            }
+        }
+
+        return new Position(line, content.length() - lineStart);
     }
 
     public void setRemoteProxy(LanguageClient remoteProxy) {
