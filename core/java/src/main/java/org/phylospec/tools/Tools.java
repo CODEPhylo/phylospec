@@ -28,8 +28,8 @@ import picocli.CommandLine.Spec;
  */
 @Command(
         name = "phylospec-tools",
-        description = "Tools to work with PhyloSpec scripts.",
-        subcommands = ValidateTool.class)
+        description = "Tools to work with PhyloSpec scripts and component libraries.",
+        subcommands = {ValidateTool.class, ComponentTools.Find.class, ComponentTools.Describe.class})
 public class Tools {
     static final ObjectMapper JSON_MAPPER = new ObjectMapper();
     static final String SCRIPT_DESCRIPTION = "The script to read, or - to read it from stdin.";
@@ -49,7 +49,9 @@ public class Tools {
     }
 
     static CommandLine createCommandLine() {
-        return new CommandLine(new Tools()).setExecutionExceptionHandler(Tools::handleException);
+        return new CommandLine(new Tools())
+                .setCaseInsensitiveEnumValuesAllowed(true)
+                .setExecutionExceptionHandler(Tools::handleException);
     }
 
     /** Reports unreadable files without a stack trace. All other exceptions are unexpected. */
