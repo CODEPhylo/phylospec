@@ -14,7 +14,7 @@ public class ComponentToolsTest {
 
         assertEquals(0, run.exitCode());
         JsonNode first = run.json().get("matches").get(0);
-        assertEquals("Normal", first.get("name").asText());
+        assertTrue(first.get("qualifiedName").asText().endsWith(".Normal"));
         assertEquals("distribution", first.get("kind").asText());
         assertEquals(
                 "Normal(mean: Real, sd: PositiveReal) -> Real",
@@ -26,7 +26,7 @@ public class ComponentToolsTest {
         JsonNode matches = ToolRun.run("find", "pure-birth").json().get("matches");
 
         assertTrue(matches.size() > 0);
-        matches.forEach(match -> assertEquals("Yule", match.get("name").asText()));
+        matches.forEach(match -> assertTrue(match.get("qualifiedName").asText().endsWith(".Yule")));
     }
 
     @Test
@@ -46,20 +46,32 @@ public class ComponentToolsTest {
         assertTrue(report.get("count").asInt() > 0);
         for (JsonNode match : report.get("matches")) {
             assertEquals("distribution", match.get("kind").asText());
-            assertTrue(match.get("produces").asText().startsWith("Tree"));
+            assertTrue(match.get("signature").asText().contains(") -> Tree"));
         }
     }
 
     @Test
     public void findReturnsIncludesSubtypes() throws IOException {
         // Exponential draws PositiveReal values, which are Real values as well
-        JsonNode matches = ToolRun.run("find", "--returns", "Real").json().get("matches");
+        JsonNode matches = ToolRun.run("find", "--returns", "Real", "--limit", "1000")
+                .json()
+                .get("matches");
 
         boolean hasExponential = false;
         for (JsonNode match : matches) {
-            hasExponential |= match.get("name").asText().equals("Exponential");
+            hasExponential |= match.get("qualifiedName").asText().endsWith(".Exponential");
         }
         assertTrue(hasExponential);
+    }
+
+    @Test
+    public void findReportsOmittedMatches() throws IOException {
+        JsonNode report = ToolRun.run("find", "--limit", "3").json();
+
+        assertEquals(3, report.get("matches").size());
+        assertEquals(report.get("count").asInt() - 3, report.get("omitted").asInt());
+        assertEquals(0, ToolRun.run("find", "Yule").json().get("omitted").asInt());
+        assertEquals(2, ToolRun.run("find", "--limit", "-1").exitCode());
     }
 
     @Test
