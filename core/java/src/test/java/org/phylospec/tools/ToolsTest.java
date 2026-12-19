@@ -44,6 +44,30 @@ public class ToolsTest {
     }
 
     @Test
+    public void scriptsCanBeFormatted() throws IOException {
+        Path file = this.tempDir.resolve("model.phylospec");
+        Files.writeString(file, "Real   x=1\n");
+
+        ToolRun run = ToolRun.run("format", file.toString());
+
+        assertEquals(0, run.exitCode(), run.err());
+        assertEquals("Real x = 1\n", run.out());
+        assertEquals("Real   x=1\n", Files.readString(file));
+    }
+
+    @Test
+    public void scriptsWithSyntaxErrorsCannotBeFormatted() throws IOException {
+        Path file = this.tempDir.resolve("broken.phylospec");
+        Files.writeString(file, "Real x = (1 +\n");
+
+        ToolRun run = ToolRun.run("format", file.toString());
+
+        assertEquals(1, run.exitCode());
+        assertTrue(run.out().isEmpty());
+        assertTrue(run.err().contains("cannot be formatted"), run.err());
+    }
+
+    @Test
     public void scriptsCanBeConvertedToJson() throws IOException {
         Path file = this.tempDir.resolve("model.phylospec");
         Files.writeString(file, "Real x ~ Normal(mean=0, sd=1)\n");

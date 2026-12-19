@@ -258,6 +258,8 @@ public class Parser {
         startAstNode();
 
         while (match(TokenType.AT)) {
+            startAstNode();
+
             Token decoratorName = consume(
                     TokenType.IDENTIFIER,
                     "Invalid hint.",
@@ -282,6 +284,8 @@ public class Parser {
                         "Missing closinng brackets in hint.",
                         "Add the closing brackets ')' at the end of the hint.",
                         List.of("@revbayes(discretize=true)"));
+                // the decorator only gets a source range, its tokens still belong to the decorated statement
+                attachRange(astNodeStartPositions.pop(), decorator);
 
                 // skip all EOL until the next statement
                 skipEOLs();
@@ -953,19 +957,31 @@ public class Parser {
     private <T extends AstNode> T remember(T newAstNode) {
         int lastPosition = astNodeStartPositions.pop();
 
-        Range startRange = tokens.get(lastPosition).range;
-
         for (int i = lastPosition; i < current; i++) {
             Token token = tokens.get(i);
             tokenAstNodeMap.putIfAbsent(token, newAstNode);
         }
 
-        Range endRange = tokens.get(current - 1).range;
-        Range astNodeRange = Range.combine(startRange, endRange);
-        astNodeRanges.put(newAstNode, astNodeRange);
-        newAstNode.attachRange(astNodeRange);
+        attachRange(lastPosition, newAstNode);
 
         return newAstNode;
+    }
+
+    /**
+     * Attaches the range of the tokens between the given start position and the cursor
+     * to the given {@link AstNode}.
+     */
+    private void attachRange(int startPosition, AstNode astNode) {
+        // line breaks skipped inside brackets are not part of the node
+
+        while (startPosition < current - 1 && tokens.get(startPosition).type == TokenType.EOL) startPosition++;
+
+        int endPosition = current - 1;
+        while (startPosition < endPosition && tokens.get(endPosition).type == TokenType.EOL) endPosition--;
+
+        Range astNodeRange = Range.combine(tokens.get(startPosition).range, tokens.get(endPosition).range);
+        astNodeRanges.put(astNode, astNodeRange);
+        astNode.attachRange(astNodeRange);
     }
 
     /**

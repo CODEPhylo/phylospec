@@ -66,6 +66,14 @@ public class PhyloSpecTextDocumentService implements TextDocumentService {
         return CompletableFuture.completedFuture(Either.forRight(new CompletionList(completionItems)));
     }
 
+    @Override
+    public CompletableFuture<List<? extends TextEdit>> formatting(DocumentFormattingParams params) {
+        LspDocument lspDocument = this.documents.get(params.getTextDocument().getUri());
+        if (lspDocument == null) return CompletableFuture.completedFuture(List.of());
+
+        return CompletableFuture.completedFuture(lspDocument.getFormattingEdits());
+    }
+
     /**
      * Re-runs the analysis of every open document. This is needed whenever something outside of the
      * documents changes what the diagnostics look like, such as the engines the user picked.

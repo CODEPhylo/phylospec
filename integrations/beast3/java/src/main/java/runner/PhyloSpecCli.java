@@ -4,6 +4,7 @@ import beast.base.core.BEASTVersion2;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,6 +16,8 @@ import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import javax.xml.parsers.ParserConfigurationException;
 import org.phylospec.errors.Error;
+import org.phylospec.formatter.Formatter;
+import org.phylospec.formatter.FormatterException;
 import org.phylospec.tiling.errors.WrappedTileApplicationError;
 import org.xml.sax.SAXException;
 
@@ -25,6 +28,7 @@ public final class PhyloSpecCli {
             Usage: phylospec check [options] <model.phylospec>
                    phylospec export [options] <model.phylospec> --xml <analysis.xml>
                    phylospec run [options] <model.phylospec>
+                   phylospec format [--check] <model.phylospec>
                    phylospec [options] <model.phylospec>  (legacy run)
                    phylospec --help | --version
 
@@ -33,6 +37,8 @@ public final class PhyloSpecCli {
                      A successful check does not validate all data or native initialization.
               export Write and load-check analysis XML for the selected engine without running MCMC.
               run    Check and execute the model with the selected engine.
+              format Format the script in place: indentation, spacing, line breaks and empty lines.
+                     Comments are kept. Scripts with syntax errors are not changed.
 
             Options:
               --engine <id>          check/export/run: beast3 (default) or beastx
@@ -41,6 +47,7 @@ public final class PhyloSpecCli {
               --xml <file>           Export only: destination XML (default log prefix: XML file stem)
               --out <directory>      Run only: exact run directory (must be absent or empty)
               --run-name <prefix>    Run only: relative output prefix (default: script name)
+              --check                Format only: do not write, fail if the script is not formatted
               --debug                Show raw BEAST console output and failure stack traces
               -h, --help              Show this help
               --version              Show PhyloSpec and the default BEAST 3 runtime versions
@@ -156,6 +163,10 @@ public final class PhyloSpecCli {
             throw new IOException("PhyloSpec source file not found or not a regular file: " + source);
         }
 
+        if (options.command() == Command.FORMAT) {
+            return formatSource(source, options.check(), out);
+        }
+
         if (options.engine().equals("beastx")) {
             if (options.command() == Command.RUN) {
                 return InstalledBeastXRun.run(options, source, out, err);
@@ -165,6 +176,35 @@ public final class PhyloSpecCli {
         try (LocalAdapterBundles adapters = LocalAdapterBundles.open(options.adapterPaths())) {
             executeModel(options, source, adapters, out, err);
         }
+        return 0;
+    }
+
+    /** Formats the script in place, or only checks whether it is formatted. */
+    private static int formatSource(Path source, boolean checkOnly, PrintStream out) throws IOException {
+        String content = Files.readString(source, StandardCharsets.UTF_8);
+
+        String formatted;
+        try {
+            formatted = new Formatter().format(content);
+        } catch (FormatterException e) {
+            PhyloSpecDiagnostic diagnostic = new PhyloSpecDiagnostic(
+                    PhyloSpecDiagnostic.Stage.PARSING, e.getErrors().getFirst(), false, content, source);
+            throw new PhyloSpecException(diagnostic, e, List.of());
+        }
+
+        if (formatted.equals(content)) {
+            out.println("Already formatted: " + source);
+            return 0;
+        }
+
+        if (checkOnly) {
+            out.println("Not formatted: " + source);
+            out.println("Next: use 'phylospec format' without --check to format it.");
+            return 1;
+        }
+
+        Files.writeString(source, formatted, StandardCharsets.UTF_8);
+        out.println("Formatted: " + source);
         return 0;
     }
 
@@ -282,6 +322,7 @@ public final class PhyloSpecCli {
         CHECK,
         EXPORT,
         RUN,
+        FORMAT,
         LEGACY_RUN
     }
 
@@ -296,9 +337,10 @@ public final class PhyloSpecCli {
             List<Path> adapterPaths,
             boolean help,
             boolean version,
-            boolean debug) {
+            boolean debug,
+            boolean check) {
 
-        private static final List<String> SUBCOMMANDS = List.of("check", "export", "run");
+        private static final List<String> SUBCOMMANDS = List.of("check", "export", "run", "format");
 
         private static IllegalArgumentException repeated(String option) {
             return new IllegalArgumentException(option + " may be given only once.");
@@ -317,6 +359,9 @@ public final class PhyloSpecCli {
                 } else if (arguments[0].equals("run")) {
                     command = Command.RUN;
                     firstOption = 1;
+                } else if (arguments[0].equals("format")) {
+                    command = Command.FORMAT;
+                    firstOption = 1;
                 }
             }
             String selectedEngine = null;
@@ -329,6 +374,7 @@ public final class PhyloSpecCli {
             boolean help = false;
             boolean version = false;
             boolean debug = false;
+            boolean check = false;
             boolean fileNamesOnly = false;
 
             for (int index = firstOption; index < arguments.length; index++) {
@@ -343,6 +389,7 @@ public final class PhyloSpecCli {
                     case "-h", "--help" -> help = true;
                     case "--version" -> version = true;
                     case "--debug" -> debug = true;
+                    case "--check" -> check = true;
                     case "--" -> fileNamesOnly = true;
                     case "--engine" -> {
                         String engine = requireValue(arguments, ++index, "--engine");
@@ -406,7 +453,8 @@ public final class PhyloSpecCli {
                         if (source != null) {
                             throw new IllegalArgumentException(
                                     command == Command.LEGACY_RUN && index == 1
-                                            ? "Unknown command '" + arguments[0] + "'. Use check, export or run."
+                                            ? "Unknown command '" + arguments[0]
+                                                    + "'. Use check, export, run or format."
                                             : "Only one PhyloSpec source file may be supplied.");
                         }
                         source = Path.of(argument);
@@ -416,6 +464,17 @@ public final class PhyloSpecCli {
 
             String engine = selectedEngine == null ? "beast3" : selectedEngine;
             if (!help && !version) {
+                if (command == Command.FORMAT) {
+                    boolean hasEngineOptions =
+                            selectedEngine != null || !libraries.isEmpty() || !adapterPaths.isEmpty();
+                    boolean hasOutputOptions = runName != null || outputDirectory != null || xmlFile != null;
+                    if (hasEngineOptions || hasOutputOptions) {
+                        throw new IllegalArgumentException("The format subcommand only supports --check.");
+                    }
+                }
+                if (command != Command.FORMAT && check) {
+                    throw new IllegalArgumentException("--check is only supported for the format subcommand.");
+                }
                 if (engine.equals("beastx")) {
                     if (command == Command.LEGACY_RUN) {
                         throw new IllegalArgumentException("Use the run subcommand for BEAST X.");
@@ -445,13 +504,13 @@ public final class PhyloSpecCli {
                     // A first word that is not an existing file is a mistyped command, such as "chek".
                     if (source != null && arguments[0].equals(source.toString()) && !Files.exists(source)) {
                         throw new IllegalArgumentException(
-                                "Unknown command '" + arguments[0] + "'. Use check, export or run.");
+                                "Unknown command '" + arguments[0] + "'. Use check, export, run or format.");
                     }
                     throw new IllegalArgumentException("At least one --library must be supplied.");
                 }
             }
             String baseLibrary = engine.equals("beastx") ? "beastX" : BASE_LIBRARY;
-            if (command != Command.LEGACY_RUN && !libraries.contains(baseLibrary)) {
+            if (command != Command.LEGACY_RUN && command != Command.FORMAT && !libraries.contains(baseLibrary)) {
                 libraries.add(baseLibrary);
             }
             return new Options(
@@ -465,7 +524,8 @@ public final class PhyloSpecCli {
                     List.copyOf(adapterPaths),
                     help,
                     version,
-                    debug);
+                    debug,
+                    check);
         }
 
         Path runDirectory(Path source) {
@@ -485,6 +545,7 @@ public final class PhyloSpecCli {
             return switch (command) {
                 case CHECK -> "check the PhyloSpec model";
                 case EXPORT -> "export the analysis XML";
+                case FORMAT -> "format the PhyloSpec script";
                 default -> "run the PhyloSpec model";
             };
         }
