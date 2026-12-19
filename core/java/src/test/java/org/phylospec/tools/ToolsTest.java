@@ -26,15 +26,21 @@ public class ToolsTest {
     }
 
     @Test
-    public void exampleInTheAgentGuideIsValid() throws IOException {
-        String example = ToolRun.run("guide").out().split("```phylospec\n")[1].split("```")[0];
-        Path file = this.tempDir.resolve("example.phylospec");
-        Files.writeString(file, example);
+    public void examplesInTheAgentGuideAreValid() throws IOException {
+        // the language reference also shows invalid scripts, to explain what does not work
+        String agentGuide = ToolRun.run("guide").out().split("The full language reference follows")[0];
+        String[] examples = agentGuide.split("```phylospec\n");
+        assertEquals(2, examples.length);
 
-        ToolRun run = ToolRun.run("validate", file.toString());
+        for (int i = 1; i < examples.length; i++) {
+            Path file = this.tempDir.resolve("example" + i + ".phylospec");
+            Files.writeString(file, examples[i].split("```")[0]);
 
-        assertEquals(0, run.exitCode(), run.out());
-        assertEquals("", run.out());
+            ToolRun run = ToolRun.run("validate", file.toString());
+
+            assertEquals(0, run.exitCode(), run.out());
+            assertTrue(run.out().startsWith("valid: 0 errors"), run.out());
+        }
     }
 
     @Test
