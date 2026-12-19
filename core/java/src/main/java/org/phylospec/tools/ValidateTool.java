@@ -46,6 +46,9 @@ import picocli.CommandLine.Spec;
  * }
  * }</pre>
  *
+ * <p>Without {@code --json}, the diagnostics are printed for a human to read, followed by a line
+ * summarizing them.
+ *
  * Lines and columns are 1-based and {@code endColumn} is inclusive. The location
  * fields are null when an error has no known position. Unsupported generators are
  * reported as warnings for the engines passed with {@code --engine}.
@@ -96,10 +99,26 @@ class ValidateTool implements Callable<Integer> {
             for (Diagnostic diagnostic : diagnostics) {
                 out.print(diagnostic.error().toStdOutString(source, !diagnostic.isError()));
             }
+            out.println(this.summarize(diagnostics));
             out.flush();
         }
 
         return diagnostics.stream().anyMatch(Diagnostic::isError) ? 1 : 0;
+    }
+
+    /** Returns a single line stating whether the script is valid, as the diagnostics alone can be empty. */
+    private String summarize(List<Diagnostic> diagnostics) {
+        long errorCount = diagnostics.stream().filter(Diagnostic::isError).count();
+        long warningCount = diagnostics.size() - errorCount;
+
+        return (errorCount == 0 ? "valid: " : "invalid: ")
+                + count(errorCount, "error")
+                + ", "
+                + count(warningCount, "warning");
+    }
+
+    private static String count(long count, String noun) {
+        return count + " " + noun + (count == 1 ? "" : "s");
     }
 
     /**

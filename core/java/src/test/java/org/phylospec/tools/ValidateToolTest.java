@@ -22,6 +22,8 @@ import org.phylospec.workspace.Workspace;
 public class ValidateToolTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private static final String TEST_ENGINE = "src/test/resources/test-engine-specification.json";
+
     @TempDir
     Path tempDir;
 
@@ -139,6 +141,32 @@ public class ValidateToolTest {
     }
 
     @Test
+    public void humanReadableOutputEndsWithASummary() throws IOException {
+        ToolRun valid = ToolRun.run(
+                "validate", this.writeModel("Real x ~ Normal(mean=0, sd=1)\n").toString());
+        assertEquals("valid: 0 errors, 0 warnings\n", valid.out());
+
+        ToolRun invalid =
+                ToolRun.run("validate", this.writeModel("Real y ~ Foo(a=1)\n").toString());
+        assertTrue(invalid.out().endsWith("invalid: 1 error, 0 warnings\n"), invalid.out());
+
+        ToolRun warned = ToolRun.run(
+                "validate",
+                "--engine",
+                TEST_ENGINE,
+                this.writeModel("Real x ~ Normal(mean=0, sd=1)\n").toString());
+        assertTrue(warned.out().endsWith("valid: 0 errors, 1 warning\n"), warned.out());
+    }
+
+    @Test
+    public void jsonReportHasNoSummaryLine() throws IOException {
+        ToolRun run = ToolRun.run(
+                "validate", "--json", this.writeModel("Real x = 1.0\n").toString());
+
+        assertEquals("}", run.out().strip().substring(run.out().strip().length() - 1));
+    }
+
+    @Test
     public void missingFileIsAUsageError() {
         ToolRun run = ToolRun.run(
                 "validate", "--json", tempDir.resolve("missing.phylospec").toString());
@@ -153,8 +181,6 @@ public class ValidateToolTest {
         assertEquals(2, ToolRun.run("validate", "--unknown", "model.phylospec").exitCode());
         assertEquals(2, ToolRun.run("validate", "model.phylospec", "--engine").exitCode());
     }
-
-    private static final String TEST_ENGINE = "src/test/resources/test-engine-specification.json";
 
     @Test
     public void engineFlagReportsUnsupportedGeneratorsAsWarnings() throws IOException {
