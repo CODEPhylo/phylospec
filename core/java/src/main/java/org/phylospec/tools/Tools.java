@@ -9,10 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.phylospec.ast.Stmt;
-import org.phylospec.components.ComponentResolver;
 import org.phylospec.converters.JSONConverter;
-import org.phylospec.converters.LPhyConverter;
-import org.phylospec.converters.RevConverter;
 import org.phylospec.lexer.Lexer;
 import org.phylospec.parser.Parser;
 import picocli.CommandLine;
@@ -64,36 +61,12 @@ public class Tools {
         return CommandLine.ExitCode.USAGE;
     }
 
-    /* tools converting scripts */
-
     @Command(name = "to-json", description = "Converts a script into JSON.")
     void convertToJson(@Parameters(paramLabel = "file.phylospec", description = SCRIPT_DESCRIPTION) Path file)
             throws IOException, JSONConverter.JsonConversionError {
         String source = readPhyloSpecSource(file);
-        this.print(JSONConverter.convertToJSON(this.parseStatements(source), source));
-    }
-
-    @Command(name = "to-rev", description = "Converts a script into a Rev script.")
-    void convertToRev(@Parameters(paramLabel = "file.phylospec", description = SCRIPT_DESCRIPTION) Path file)
-            throws IOException {
-        List<Stmt> statements = this.parseStatements(readPhyloSpecSource(file));
-        this.print(RevConverter.convertToRev(
-                file.getFileName().toString(), statements, ComponentResolver.loadCoreComponentLibraries()));
-    }
-
-    @Command(name = "to-lphy", description = "Converts a script into an LPhy script.")
-    void convertToLPhy(@Parameters(paramLabel = "file.phylospec", description = SCRIPT_DESCRIPTION) Path file)
-            throws IOException {
-        List<Stmt> statements = this.parseStatements(readPhyloSpecSource(file));
-        this.print(LPhyConverter.convertToLPhy(statements, ComponentResolver.loadCoreComponentLibraries()));
-    }
-
-    private List<Stmt> parseStatements(String source) {
-        return new Parser(new Lexer(source).scanTokens()).parse();
-    }
-
-    private void print(String text) {
-        this.spec.commandLine().getOut().println(text);
+        List<Stmt> statements = new Parser(new Lexer(source).scanTokens()).parse();
+        this.spec.commandLine().getOut().println(JSONConverter.convertToJSON(statements, source));
     }
 
     /* helpers shared by the tools */

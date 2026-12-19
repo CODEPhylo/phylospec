@@ -17,15 +17,14 @@ public class ToolsTest {
     Path tempDir;
 
     @Test
-    public void convertersPrintTheConvertedScript() throws IOException {
+    public void scriptsCanBeConvertedToJson() throws IOException {
         Path file = this.tempDir.resolve("model.phylospec");
         Files.writeString(file, "Real x ~ Normal(mean=0, sd=1)\n");
 
-        for (String tool : new String[] {"to-json", "to-rev", "to-lphy"}) {
-            ToolRun run = ToolRun.run(tool, file.toString());
-            assertEquals(0, run.exitCode(), run.err());
-            assertTrue(run.out().contains("x"));
-        }
+        ToolRun run = ToolRun.run("to-json", file.toString());
+
+        assertEquals(0, run.exitCode(), run.err());
+        assertEquals(1, run.json().get("statements").size());
     }
 
     @Test
