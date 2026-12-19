@@ -207,9 +207,8 @@ public class EngineSpecGenerator {
                     + tileClass.getSimpleName()
                     + "' implements the generator '"
                     + phyloSpecGeneratorName
-                    + "', which is not known to the component library. Did you mean '"
-                    + componentResolver.findClosestComponent(phyloSpecGeneratorName)
-                    + "'?");
+                    + "', which is not known to the component library. "
+                    + componentResolver.suggestComponent(phyloSpecGeneratorName));
         }
 
         // validate that the arguments are known and declared in correct order

@@ -113,8 +113,41 @@ public class Utils {
         }
     }
 
+    /**
+     * Returns the candidates which the given name is likely a misspelling of, closest first.
+     * Longer names may contain more typos, up to about a third of their characters. The case
+     * is ignored.
+     */
+    public static List<String> findSimilar(Collection<String> candidates, String name) {
+        String lowerName = name.toLowerCase(Locale.ROOT);
+        ToIntFunction<String> getDistance = candidate -> editDistance(candidate.toLowerCase(Locale.ROOT), lowerName);
+        int maxDistance = (name.length() + 1) / 3;
+
+        return candidates.stream()
+                .distinct()
+                .filter(candidate -> getDistance.applyAsInt(candidate) <= maxDistance)
+                .sorted(Comparator.comparingInt(getDistance).thenComparing(Comparator.naturalOrder()))
+                .toList();
+    }
+
+    /**
+     * Returns the hint with the most similar candidate filled in, or an empty string if the given
+     * name is not likely a misspelling of any candidate.
+     *
+     * @param hint the hint with a {@code %s} in place of the candidate
+     */
+    public static String suggestSimilar(String hint, Collection<String> candidates, String name) {
+        List<String> similar = findSimilar(candidates, name);
+        return similar.isEmpty() ? "" : hint.formatted(similar.getFirst());
+    }
+
+    /**
+     * Returns the number of inserted, deleted, replaced, or swapped neighboring characters which
+     * turn one string into the other.
+     */
     public static int editDistance(String a, String b) {
         if (a.equalsIgnoreCase(b)) return 0;
+        int[] beforePrev = null;
         int[] prev = new int[b.length() + 1];
         for (int j = 0; j <= b.length(); j++) prev[j] = j;
         for (int i = 1; i <= a.length(); i++) {
@@ -125,8 +158,13 @@ public class Utils {
                     curr[j] = prev[j - 1];
                 } else {
                     curr[j] = 1 + Math.min(prev[j - 1], Math.min(prev[j], curr[j - 1]));
+
+                    boolean isSwapped =
+                            1 < i && 1 < j && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1);
+                    if (isSwapped) curr[j] = Math.min(curr[j], 1 + beforePrev[j - 2]);
                 }
             }
+            beforePrev = prev;
             prev = curr;
         }
         return prev[b.length()];

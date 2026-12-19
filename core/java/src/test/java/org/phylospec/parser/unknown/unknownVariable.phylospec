@@ -7,5 +7,5 @@ Real b = 100.0 * c
 // EXPECT AST
 
 // EXPECT TYPE_ERRORS
-// Variable `c` does not exist. Do you mean `a'?
+// Variable `c` does not exist.
 // EXPECT TYPE_ERRORS

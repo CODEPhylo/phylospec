@@ -7,5 +7,5 @@ Double b = 100.0 * a
 // EXPECT AST
 
 // EXPECT TYPE_ERRORS
-// The type 'Double' does not exist. Are you looking for 'Count'?
+// The type 'Double' does not exist.
 // EXPECT TYPE_ERRORS
