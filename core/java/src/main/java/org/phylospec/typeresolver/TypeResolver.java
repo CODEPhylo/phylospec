@@ -691,11 +691,10 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
 
         if (resolvedTypeSet.isEmpty()) {
             // there is no variable with this name
-            String closestCandidate = findClosestVariable(variableName);
             throw new TypeError(
                     expr,
                     "Variable `" + variableName + "` does not exist.",
-                    closestCandidate.isBlank() ? "" : "Do you mean `" + findClosestVariable(variableName) + "'?");
+                    Utils.suggestSimilar("Do you mean `%s'?", getVariableNames(), variableName));
         }
 
         return remember(expr, resolvedTypeSet);
@@ -826,10 +825,9 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
 
         List<Generator> generators = componentResolver.resolveGenerator(expr.functionName);
         if (generators.isEmpty()) {
-            throw new TypeError(
-                    expr,
-                    "The function `" + expr.functionName + "` does not exist.",
-                    "Are you looking for `" + componentResolver.findClosestComponent(expr.functionName) + "'?");
+            throw componentResolver
+                    .createUnknownGeneratorError(expr.functionName)
+                    .attachAstNode(expr);
         }
 
         // check if generators are compatible with arguments
@@ -866,9 +864,7 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
                                                 + "`.");
                             case ArgumentResolutionError.MissingName e ->
                                 new TypeError(
-                                        e.argument,
-                                        "Argument name not specified.",
-                                        "You have to specify the name of the argument here using 'name=<value>'. You can only omit the argument name when your variable has the same name as the argument, or when you pass a single value to a function with a single required argument.");
+                                        e.argument, "Argument name not specified.", missingNameHint(expr, generator));
                             case ArgumentResolutionError.DuplicateName e ->
                                 new TypeError(
                                         e.argument,
@@ -1280,18 +1276,7 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
                 " | ", type.stream().map(ResolvedType::toString).sorted().toList());
     }
 
-    /**
-     * helper functions for useful error messages
-     */
-    private String findClosestVariable(String queryVariable) {
-        return findClosest(getVariableNames(), queryVariable);
-    }
-
-    private static String findClosest(Collection<String> candidates, String query) {
-        return candidates.stream()
-                .min(Comparator.comparingInt(candidate -> Utils.editDistance(query, candidate)))
-                .orElse("");
-    }
+    /* helper functions for useful error messages */
 
     /** The number of explicitly named arguments of the call that this version declares. */
     private static int argumentNameFit(Expr.Call call, Generator generator) {
@@ -1319,18 +1304,34 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
             return "All arguments of `" + generator.getName() + "` are already specified. Remove this argument.";
         }
 
-        String closest = null;
-        int bestDistance = Integer.MAX_VALUE;
-        for (String candidate : error.suggestedNames) {
-            int distance = Utils.editDistance(error.name, candidate);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                closest = candidate;
-            } else if (distance == bestDistance) {
-                closest = null;
-            }
+        List<String> available = generator.getArguments().stream()
+                .map(argument -> argument.getName())
+                .filter(error.suggestedNames::contains)
+                .toList();
+
+        // a single remaining argument is most likely the intended one, even if the names differ
+        List<String> similar = available.size() == 1 ? available : Utils.findSimilar(available, error.name);
+        return similar.size() == 1
+                ? "Do you mean '" + similar.getFirst() + "'?"
+                : "Available arguments: " + String.join(", ", available);
+    }
+
+    /**
+     * Explains why the name of an argument cannot be inferred. A name can only be omitted in a
+     * call with a single argument.
+     */
+    private static String missingNameHint(Expr.Call call, Generator generator) {
+        String rule = " Use 'name=<value>', or pass a variable which has the same name as the argument.";
+
+        if (1 < call.arguments.length) {
+            return "You pass " + call.arguments.length + " arguments, so each of them needs a name." + rule;
         }
-        return closest == null ? "" : "Do you mean '" + closest + "'?";
+
+        long requiredCount = generator.getArguments().stream()
+                .filter(argument -> Boolean.TRUE.equals(argument.getRequired()))
+                .count();
+        String arguments = requiredCount == 0 ? "no required arguments" : requiredCount + " required arguments";
+        return "`" + generator.getName() + "` takes " + arguments + ", so even a single value needs a name." + rule;
     }
 
     private void raiseWarning(Error warning) {

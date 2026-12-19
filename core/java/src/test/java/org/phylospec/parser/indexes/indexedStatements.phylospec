@@ -49,7 +49,7 @@ Integer b[a] = a for a in 1:a
 // Duplicate indices. You use the same index name multiple times. Use a distinct name for each index.
 // Expression of type `Real` cannot be assigned to variable `vector4` of type `Integer`. Change the type of the variable to `Real`, or change what you assign to it.
 // Expression of type `Vector<Integer>` cannot be assigned to variable `vector6` of type `Vector<Real>`. Change the type of the variable to `Vector<Integer>`, or change what you assign to it.
-// Variable `j` does not exist. Do you mean `i'?
+// Variable `j` does not exist.
 // Invalid index. Your index is of type 'Integer | Real'. Only use values of type 'NonNegativeInteger' as an index.
 // Wrong number of indices provided. You provide 2 indices, but 1 are needed.
 // EXPECT TYPE_ERRORS
