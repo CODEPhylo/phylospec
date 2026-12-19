@@ -19,7 +19,6 @@ import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
 import org.phylospec.converters.JSONConverter;
-import org.phylospec.converters.JSONModel;
 import org.phylospec.converters.LPhyConverter;
 import org.phylospec.converters.RevConverter;
 import org.phylospec.errors.Diagnostic;
@@ -43,8 +42,6 @@ import org.phylospec.workspace.Workspace;
 // stdout.
 /// - `to-rev file.phylospec` - converts the given script into a Rev script and prints it to stdout.
 /// - `to-json file.phylospec` - converts the given script into JSON and prints it to stdout.
-/// - `json-schema` - prints the JSON schema of the JSON representation of PhyloSpec scripts to
-// stdout.
 public class Tools {
     public static void main(String[] args) throws IOException, JSONConverter.JsonConversionError {
         if (args.length == 0) {
@@ -54,7 +51,6 @@ public class Tools {
         String toolName = args[0];
         switch (toolName) {
             case "validate" -> System.exit(validate(args, System.out, System.err));
-            case "json-schema" -> printJsonSchema(args);
             case "to-json" -> convertToJson(args);
             case "to-rev" -> convertToRev(args);
             case "to-lphy" -> convertToLPhy(args);
@@ -260,14 +256,6 @@ public class Tools {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Could not serialise the validation report.", e);
         }
-    }
-
-    /** Prints out the JSON schema for the output of the to-json command. */
-    private static void printJsonSchema(String[] args) {
-        if (args.length != 1) {
-            throw new RuntimeException("json-schema requires no arguments.");
-        }
-        System.out.println(JSONModel.getJSONSchema());
     }
 
     /** Parses the file, runs the type resolver, and prints a JSON representation of it to stdout. */
