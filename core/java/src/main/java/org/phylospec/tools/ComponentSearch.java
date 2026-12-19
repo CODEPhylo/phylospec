@@ -185,20 +185,16 @@ class ComponentSearch {
         ObjectNode describe() {
             ObjectNode node = this.summarize();
             ObjectNode details = Tools.JSON_MAPPER.valueToTree(this.component);
-            details.remove("name");
+            details.put("name", this.name);
             return node.setAll(details);
         }
 
         ObjectNode summarize() {
             ObjectNode node = Tools.JSON_MAPPER.createObjectNode();
             node.put("kind", this.kind.toString());
-            node.put("name", this.name);
             node.put("qualifiedName", this.qualifiedName);
             node.put("description", this.description);
-            if (this.kind != Kind.TYPE) {
-                node.put("produces", this.producedType);
-                node.put("signature", this.getSignature());
-            }
+            if (this.kind != Kind.TYPE) node.put("signature", this.getSignature());
             return node;
         }
 
