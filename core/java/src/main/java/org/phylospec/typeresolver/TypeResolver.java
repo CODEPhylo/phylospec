@@ -858,9 +858,7 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
                                                 + "`.");
                             case ArgumentResolutionError.MissingName e ->
                                 new TypeError(
-                                        e.argument,
-                                        "Argument name not specified.",
-                                        "You have to specify the name of the argument here using 'name=<value>'. You can only omit the argument name when your variable has the same name as the argument, or when you pass a single value to a function with a single required argument.");
+                                        e.argument, "Argument name not specified.", missingNameHint(expr, generator));
                             case ArgumentResolutionError.DuplicateName e ->
                                 new TypeError(
                                         e.argument,
@@ -1311,6 +1309,24 @@ public class TypeResolver implements AstVisitor<ResolvedTypeSet, ResolvedTypeSet
         return similar.size() == 1
                 ? "Do you mean '" + similar.getFirst() + "'?"
                 : "Available arguments: " + String.join(", ", available);
+    }
+
+    /**
+     * Explains why the name of an argument cannot be inferred. A name can only be omitted in a
+     * call with a single argument.
+     */
+    private static String missingNameHint(Expr.Call call, Generator generator) {
+        String rule = " Use 'name=<value>', or pass a variable which has the same name as the argument.";
+
+        if (1 < call.arguments.length) {
+            return "You pass " + call.arguments.length + " arguments, so each of them needs a name." + rule;
+        }
+
+        long requiredCount = generator.getArguments().stream()
+                .filter(argument -> Boolean.TRUE.equals(argument.getRequired()))
+                .count();
+        String arguments = requiredCount == 0 ? "no required arguments" : requiredCount + " required arguments";
+        return "`" + generator.getName() + "` takes " + arguments + ", so even a single value needs a name." + rule;
     }
 
     private void raiseWarning(Error warning) {
