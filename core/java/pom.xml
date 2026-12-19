@@ -242,7 +242,7 @@
                 </executions>
             </plugin>
 
-            <!-- Plugin to copy the phylospec-core-component-library.json into the resources of a built package -->
+            <!-- Plugin to copy the phylospec-core-component-library.json and the language reference into the resources of a built package -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
@@ -261,6 +261,12 @@
                                     <directory>${project.basedir}/../../schema</directory>
                                     <includes>
                                         <include>phylospec-core-component-library.json</include>
+                                    </includes>
+                                </resource>
+                                <resource>
+                                    <directory>${project.basedir}/../../website/src/lib/content</directory>
+                                    <includes>
+                                        <include>language.md</include>
                                     </includes>
                                 </resource>
                             </resources>

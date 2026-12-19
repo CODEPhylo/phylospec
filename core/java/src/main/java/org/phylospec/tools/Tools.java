@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,6 +31,7 @@ import picocli.CommandLine.Spec;
 @Command(
         name = "phylospec-tools",
         description = "Tools to work with PhyloSpec scripts and component libraries.",
+        footer = "%nNew to PhyloSpec? Run `guide`.",
         subcommands = {ValidateTool.class, ComponentTools.Find.class, ComponentTools.Describe.class})
 public class Tools {
     static final ObjectMapper JSON_MAPPER = new ObjectMapper();
@@ -61,6 +64,17 @@ public class Tools {
 
         commandLine.getErr().println(exception.getMessage());
         return CommandLine.ExitCode.USAGE;
+    }
+
+    @Command(
+            name = "guide",
+            description = "Prints instructions for agents and the reference of the modeling language as Markdown.")
+    void printGuide() throws IOException {
+        for (String resource : List.of("/agent-guide.md", "/language.md")) {
+            try (InputStream guide = Tools.class.getResourceAsStream(resource)) {
+                this.spec.commandLine().getOut().println(new String(guide.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
     }
 
     @Command(name = "to-json", description = "Converts a script into JSON.")
