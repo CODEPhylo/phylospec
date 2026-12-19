@@ -105,10 +105,7 @@ class EngineRegistry {
 
     private Optional<EngineSpecificationSchema> getLatestEngine(String name) {
         if (repository == null) return Optional.empty();
-
-        return repository.getLatestEngines().stream()
-                .filter(engine -> engine.getName().equals(name))
-                .findFirst();
+        return repository.findEngine(name);
     }
 
     private Optional<EngineSpecificationSchema> getEngine(String name, String version) {

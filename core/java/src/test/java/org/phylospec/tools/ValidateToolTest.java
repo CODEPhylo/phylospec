@@ -1,4 +1,4 @@
-package org.phylospec;
+package org.phylospec.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,16 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.phylospec.Validator;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
 import org.phylospec.errors.Diagnostic;
@@ -24,25 +22,14 @@ import org.phylospec.workspace.Workspace;
 public class ValidateToolTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private static final String TEST_ENGINE = "src/test/resources/test-engine-specification.json";
+
     @TempDir
     Path tempDir;
 
     private List<Diagnostic> validate(String source) throws IOException {
         ComponentResolver resolver = new ComponentResolver(ComponentResolver.loadCoreComponentLibraries());
         return new Validator(resolver, new Workspace()).validate(source).diagnostics();
-    }
-
-    /** Runs the validate tool and returns its exit code, stdout and stderr. */
-    private record Run(int exitCode, String out, String err) {}
-
-    private Run run(String... args) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ByteArrayOutputStream err = new ByteArrayOutputStream();
-        int exitCode = Tools.validate(
-                args,
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8));
-        return new Run(exitCode, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
     }
 
     private Path writeModel(String source) throws IOException {
@@ -112,7 +99,7 @@ public class ValidateToolTest {
     public void jsonReportForValidModel() throws IOException {
         Path file = writeModel("Real x ~ Normal(mean=0, sd=1)\n");
 
-        Run run = run("validate", "--json", file.toString());
+        ToolRun run = ToolRun.run("validate", "--json", file.toString());
         JsonNode report = MAPPER.readTree(run.out());
 
         assertEquals(0, run.exitCode());
@@ -125,7 +112,7 @@ public class ValidateToolTest {
     public void jsonReportForInvalidModel() throws IOException {
         Path file = writeModel("Real x ~ Normal(mean=0, sd=1)\nReal y ~ Foo(a=1)\n");
 
-        Run run = run("validate", file.toString(), "--json");
+        ToolRun run = ToolRun.run("validate", file.toString(), "--json");
         JsonNode report = MAPPER.readTree(run.out());
 
         assertEquals(1, run.exitCode());
@@ -147,15 +134,42 @@ public class ValidateToolTest {
     public void humanReadableOutputReportsErrors() throws IOException {
         Path file = writeModel("Real y ~ Foo(a=1)\n");
 
-        Run run = run("validate", file.toString());
+        ToolRun run = ToolRun.run("validate", file.toString());
 
         assertEquals(1, run.exitCode());
         assertTrue(run.out().contains("Foo"));
     }
 
     @Test
+    public void humanReadableOutputEndsWithASummary() throws IOException {
+        ToolRun valid = ToolRun.run(
+                "validate", this.writeModel("Real x ~ Normal(mean=0, sd=1)\n").toString());
+        assertEquals("valid: 0 errors, 0 warnings\n", valid.out());
+
+        ToolRun invalid =
+                ToolRun.run("validate", this.writeModel("Real y ~ Foo(a=1)\n").toString());
+        assertTrue(invalid.out().endsWith("invalid: 1 error, 0 warnings\n"), invalid.out());
+
+        ToolRun warned = ToolRun.run(
+                "validate",
+                "--engine",
+                TEST_ENGINE,
+                this.writeModel("Real x ~ Normal(mean=0, sd=1)\n").toString());
+        assertTrue(warned.out().endsWith("valid: 0 errors, 1 warning\n"), warned.out());
+    }
+
+    @Test
+    public void jsonReportHasNoSummaryLine() throws IOException {
+        ToolRun run = ToolRun.run(
+                "validate", "--json", this.writeModel("Real x = 1.0\n").toString());
+
+        assertEquals("}", run.out().strip().substring(run.out().strip().length() - 1));
+    }
+
+    @Test
     public void missingFileIsAUsageError() {
-        Run run = run("validate", "--json", tempDir.resolve("missing.phylospec").toString());
+        ToolRun run = ToolRun.run(
+                "validate", "--json", tempDir.resolve("missing.phylospec").toString());
 
         assertEquals(2, run.exitCode());
         assertTrue(run.out().isEmpty());
@@ -163,19 +177,17 @@ public class ValidateToolTest {
 
     @Test
     public void missingArgumentIsAUsageError() {
-        assertEquals(2, run("validate", "--json").exitCode());
-        assertEquals(2, run("validate", "--unknown", "model.phylospec").exitCode());
-        assertEquals(2, run("validate", "model.phylospec", "--engine").exitCode());
+        assertEquals(2, ToolRun.run("validate", "--json").exitCode());
+        assertEquals(2, ToolRun.run("validate", "--unknown", "model.phylospec").exitCode());
+        assertEquals(2, ToolRun.run("validate", "model.phylospec", "--engine").exitCode());
     }
-
-    private static final String TEST_ENGINE = "src/test/resources/test-engine-specification.json";
 
     @Test
     public void engineFlagReportsUnsupportedGeneratorsAsWarnings() throws IOException {
         // the test engine does not implement Normal
         Path file = writeModel("Real x ~ Normal(mean=0, sd=1)\n");
 
-        Run run = run("validate", "--json", "--engine", TEST_ENGINE, file.toString());
+        ToolRun run = ToolRun.run("validate", "--json", "--engine", TEST_ENGINE, file.toString());
         JsonNode report = MAPPER.readTree(run.out());
 
         assertEquals(0, run.exitCode());
@@ -189,8 +201,8 @@ public class ValidateToolTest {
     public void withoutEngineFlagNoEngineWarnings() throws IOException {
         Path file = writeModel("Real x ~ Normal(mean=0, sd=1)\n");
 
-        JsonNode report =
-                MAPPER.readTree(run("validate", "--json", file.toString()).out());
+        JsonNode report = MAPPER.readTree(
+                ToolRun.run("validate", "--json", file.toString()).out());
 
         assertEquals(0, report.get("warningCount").asInt());
         assertEquals(0, report.get("engines").size());
@@ -200,7 +212,7 @@ public class ValidateToolTest {
     public void unreadableEngineSpecificationIsAUsageError() throws IOException {
         Path file = writeModel("Real x ~ Normal(mean=0, sd=1)\n");
 
-        Run run = run(
+        ToolRun run = ToolRun.run(
                 "validate",
                 "--json",
                 "--engine",
