@@ -209,8 +209,7 @@ public class ResolvedType {
                     inferredTypeParameters.add(typeParameters.get(typeParameterName));
                 } else if (!allowUnresolvedTypeParameter) {
                     throw new TypeError(
-                            "The type '" + typeString + "' does not exist.",
-                            "Are you looking for '" + componentResolver.findClosestType(typeString) + "'?");
+                            "The type '" + typeString + "' does not exist.", componentResolver.suggestType(typeString));
                 }
             }
         }

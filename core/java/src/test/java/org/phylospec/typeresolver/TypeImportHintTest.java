@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
+import org.phylospec.components.Generator;
 import org.phylospec.components.Type;
 
 class TypeImportHintTest {
@@ -21,6 +22,28 @@ class TypeImportHintTest {
                 error.toError(null).hint());
         resolver.importNamespace(List.of("sample", "types"));
         assertDoesNotThrow(() -> ResolvedType.fromString("Vector<SampleCount>", resolver));
+    }
+
+    @Test
+    void suggestsTheNamespaceOfAnUnimportedFunction() throws IOException {
+        var generator = new Generator();
+        generator.setName("SampleModel");
+        generator.setNamespace("sample.models");
+        generator.setGeneratedType("Real");
+        var library = new ComponentLibrary();
+        library.getGenerators().add(generator);
+        var libraries = ComponentResolver.loadCoreComponentLibraries();
+        libraries.add(library);
+        var resolver = new ComponentResolver(libraries);
+
+        var unimported = resolver.createUnknownGeneratorError("SampleModel");
+        assertEquals(
+                "The function `SampleModel` has not been imported. Add 'use sample.models' before this declaration.",
+                unimported.getMessage());
+
+        var typo = resolver.createUnknownGeneratorError("SampelModel");
+        assertEquals(
+                "The function `SampelModel` does not exist. Are you looking for `SampleModel'?", typo.getMessage());
     }
 
     @Test

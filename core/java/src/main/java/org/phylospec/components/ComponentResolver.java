@@ -242,23 +242,22 @@ public class ComponentResolver {
     }
 
     /**
-     * Suggests the closest known namespace. When the engine has set a hint for packages that are
-     * not loaded, the closest namespace is suggested only for a likely misspelling; otherwise the
-     * namespace is probably provided by a package that is not loaded, and the engine's hint applies.
+     * Suggests the closest known namespace for a likely misspelling. Otherwise, the namespace is
+     * probably provided by a package that is not loaded, and the engine's hint applies if it has
+     * set one.
      */
     private TypeError unknownNamespace(String namespaceString) {
-        String closestNamespace = findClosestNamespace(namespaceString);
-        boolean likelyMisspelling =
-                Utils.editDistance(closestNamespace, namespaceString) <= Math.max(2, namespaceString.length() / 4);
-        if (unknownNamespaceHint != null && (closestNamespace.isEmpty() || !likelyMisspelling)) {
+        String message = "The import '" + namespaceString + "' does not exist.";
+
+        List<String> similarNamespaces = Utils.findSimilar(knownNamespaces, namespaceString);
+        if (similarNamespaces.isEmpty()) {
             return new TypeError(
-                    "The import '" + namespaceString + "' does not exist.",
-                    unknownNamespaceHint.apply(namespaceString));
+                    message, unknownNamespaceHint == null ? "" : unknownNamespaceHint.apply(namespaceString));
         }
+
+        String closestNamespace = similarNamespaces.getFirst();
         return new TypeError(
-                "The import '" + namespaceString + "' does not exist.",
-                "Do you want to use '" + closestNamespace + "'?",
-                List.of("use " + closestNamespace));
+                message, "Do you want to use '" + closestNamespace + "'?", List.of("use " + closestNamespace));
     }
 
     /**
@@ -482,23 +481,40 @@ public class ComponentResolver {
         ParsedType parsed = new ParsedType(typeName);
         if (parsed.getNamespace().isEmpty()) {
             String name = parsed.getAtomicTypeName();
-            List<String> imports = knownNamespaces.stream()
-                    .filter(namespace -> knownTypes.containsKey(namespace + "." + name))
-                    .sorted()
-                    .map(namespace -> "'use " + namespace + "'")
-                    .toList();
-            if (!imports.isEmpty()) {
-                String hint = imports.size() == 1
-                        ? "Add " + imports.getFirst() + " before this declaration."
-                        : "Choose the intended namespace and add one of these imports: " + String.join(", ", imports)
-                                + ".";
-                throw new TypeError("The type '" + name + "' has not been imported.", hint);
+            String importHint = suggestImport(name, knownTypes.keySet());
+            if (!importHint.isEmpty()) {
+                throw new TypeError("The type '" + name + "' has not been imported.", importHint);
             }
         }
 
-        throw new TypeError(
-                "The type '" + typeName + "' does not exist.",
-                "Are you looking for '" + findClosestType(typeName) + "'?");
+        throw new TypeError("The type '" + typeName + "' does not exist.", suggestType(typeName));
+    }
+
+    /** Explains why there is no generator with the given name in scope. */
+    public TypeError createUnknownGeneratorError(String generatorName) {
+        String importHint = suggestImport(generatorName, knownGenerators.keySet());
+        if (!importHint.isEmpty()) {
+            return new TypeError("The function `" + generatorName + "` has not been imported.", importHint);
+        }
+        return new TypeError("The function `" + generatorName + "` does not exist.", suggestComponent(generatorName));
+    }
+
+    /**
+     * Returns a hint with the imports which would bring the given name into scope, or an empty
+     * string if no namespace contains it.
+     */
+    private String suggestImport(String name, Set<String> qualifiedNames) {
+        List<String> imports = knownNamespaces.stream()
+                .filter(namespace -> qualifiedNames.contains(namespace + "." + name))
+                .sorted()
+                .map(namespace -> "'use " + namespace + "'")
+                .toList();
+        return switch (imports.size()) {
+            case 0 -> "";
+            case 1 -> "Add " + imports.getFirst() + " before this declaration.";
+            default ->
+                "Choose the intended namespace and add one of these imports: " + String.join(", ", imports) + ".";
+        };
     }
 
     /**
@@ -549,15 +565,16 @@ public class ComponentResolver {
     /* helper functions for better errors */
 
     /**
-     * Returns the existing component name which is the closest to the given name.
+     * Returns a hint with the component name which the given name is likely a misspelling of, or an
+     * empty string if there is none.
      */
-    public String findClosestComponent(String componentName) {
+    public String suggestComponent(String componentName) {
         String unqualifiedName = getUnqualifiedAtomicName(componentName);
-        return getKnownGenerators().values().stream()
+        List<String> names = getKnownGenerators().values().stream()
                 .flatMap(Collection::stream)
                 .map(x -> getUnqualifiedAtomicName(x.getName()))
-                .min(Comparator.comparingInt(x -> Utils.editDistance(x, unqualifiedName)))
-                .orElse("");
+                .toList();
+        return Utils.suggestSimilar("Are you looking for `%s'?", names, unqualifiedName);
     }
 
     private static String getUnqualifiedAtomicName(String name) {
@@ -566,22 +583,14 @@ public class ComponentResolver {
     }
 
     /**
-     * Returns the existing type name which is the closest to the given name.
+     * Returns a hint with the type name which the given name is likely a misspelling of, or an empty
+     * string if there is none.
      */
-    public String findClosestType(String typeName) {
+    public String suggestType(String typeName) {
         String unqualifiedName = new ParsedType(typeName).getAtomicTypeName();
-        return getKnownTypes().values().stream()
+        List<String> names = getKnownTypes().values().stream()
                 .map(x -> new ParsedType(x.getName()).getAtomicTypeName())
-                .min(Comparator.comparingInt(x -> Utils.editDistance(x, unqualifiedName)))
-                .orElse("");
-    }
-
-    /**
-     * Returns the existing namespace name which is the closest to the given name.
-     */
-    public String findClosestNamespace(String namespaceString) {
-        return knownNamespaces.stream()
-                .min(Comparator.comparingInt(x -> Utils.editDistance(x, namespaceString)))
-                .orElse("");
+                .toList();
+        return Utils.suggestSimilar("Are you looking for '%s'?", names, unqualifiedName);
     }
 }

@@ -8,5 +8,5 @@ use revbayes.distributions
 
 // EXPECT TYPE_ERRORS
 // The import 'phylospc' does not exist. Do you want to use 'phylospec'?
-// The import 'revbayes.distributions' does not exist. Do you want to use 'phylospec.distributions'?
+// The import 'revbayes.distributions' does not exist.
 // EXPECT TYPE_ERRORS
