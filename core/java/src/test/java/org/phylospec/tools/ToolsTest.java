@@ -17,6 +17,33 @@ public class ToolsTest {
     Path tempDir;
 
     @Test
+    public void guidePrintsTheAgentGuideAndTheLanguageReference() {
+        ToolRun run = ToolRun.run("guide");
+
+        assertEquals(0, run.exitCode(), run.err());
+        assertTrue(run.out().startsWith("# Writing PhyloSpec Models as an Agent"));
+        assertTrue(run.out().contains("\n# Modeling Language"));
+    }
+
+    @Test
+    public void examplesInTheAgentGuideAreValid() throws IOException {
+        // the language reference also shows invalid scripts, to explain what does not work
+        String agentGuide = ToolRun.run("guide").out().split("The full language reference follows")[0];
+        String[] examples = agentGuide.split("```phylospec\n");
+        assertEquals(2, examples.length);
+
+        for (int i = 1; i < examples.length; i++) {
+            Path file = this.tempDir.resolve("example" + i + ".phylospec");
+            Files.writeString(file, examples[i].split("```")[0]);
+
+            ToolRun run = ToolRun.run("validate", file.toString());
+
+            assertEquals(0, run.exitCode(), run.out());
+            assertTrue(run.out().startsWith("valid: 0 errors"), run.out());
+        }
+    }
+
+    @Test
     public void scriptsCanBeConvertedToJson() throws IOException {
         Path file = this.tempDir.resolve("model.phylospec");
         Files.writeString(file, "Real x ~ Normal(mean=0, sd=1)\n");
