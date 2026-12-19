@@ -17,6 +17,27 @@ public class ToolsTest {
     Path tempDir;
 
     @Test
+    public void guidePrintsTheAgentGuideAndTheLanguageReference() {
+        ToolRun run = ToolRun.run("guide");
+
+        assertEquals(0, run.exitCode(), run.err());
+        assertTrue(run.out().startsWith("# Writing PhyloSpec Models as an Agent"));
+        assertTrue(run.out().contains("\n# Modeling Language"));
+    }
+
+    @Test
+    public void exampleInTheAgentGuideIsValid() throws IOException {
+        String example = ToolRun.run("guide").out().split("```phylospec\n")[1].split("```")[0];
+        Path file = this.tempDir.resolve("example.phylospec");
+        Files.writeString(file, example);
+
+        ToolRun run = ToolRun.run("validate", file.toString());
+
+        assertEquals(0, run.exitCode(), run.out());
+        assertEquals("", run.out());
+    }
+
+    @Test
     public void scriptsCanBeConvertedToJson() throws IOException {
         Path file = this.tempDir.resolve("model.phylospec");
         Files.writeString(file, "Real x ~ Normal(mean=0, sd=1)\n");
