@@ -89,6 +89,13 @@
             <version>0.24.0</version>
         </dependency>
 
+        <!-- picocli to parse the arguments of the command line tools -->
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+            <version>4.7.7</version>
+        </dependency>
+
         <!-- java-semver to compare component library and engine versions -->
         <dependency>
             <groupId>com.github.zafarkhaja</groupId>
@@ -275,7 +282,7 @@
                         <configuration>
                             <archive>
                                 <manifest>
-                                    <mainClass>org.phylospec.Tools</mainClass>
+                                    <mainClass>org.phylospec.tools.Tools</mainClass>
                                 </manifest>
                             </archive>
                             <descriptorRefs>

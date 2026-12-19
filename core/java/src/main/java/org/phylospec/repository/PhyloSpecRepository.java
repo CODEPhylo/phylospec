@@ -207,6 +207,19 @@ public class PhyloSpecRepository {
     }
 
     /**
+     * Returns the engine specification given as {@code name} or {@code name@version}, if the
+     * repository contains it. Without a version, the newest one is returned.
+     */
+    public Optional<EngineSpecificationSchema> findEngine(String reference) {
+        int at = reference.indexOf('@');
+        if (0 <= at) return getEngine(reference.substring(0, at), reference.substring(at + 1));
+
+        return getLatestEngines().stream()
+                .filter(engine -> engine.getName().equals(reference))
+                .findFirst();
+    }
+
+    /**
      * Returns all versions of the engine specification with the given name, newest first.
      */
     public List<String> getAvailableEngineVersions(String name) {

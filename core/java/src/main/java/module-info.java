@@ -3,6 +3,7 @@ module org.phylospec.core {
     requires transitive com.fasterxml.jackson.core;
     requires transitive com.fasterxml.jackson.databind;
     requires com.github.zafarkhaja.semver;
+    requires info.picocli;
     requires java.compiler;
     requires org.eclipse.jgit;
     requires transitive org.eclipse.lsp4j;
@@ -28,6 +29,10 @@ module org.phylospec.core {
     exports org.phylospec.tiling.mcmc;
     exports org.phylospec.repository;
     exports org.phylospec.workspace;
+
+    // picocli reads the annotated commands using reflection
+    opens org.phylospec.tools to
+            info.picocli;
 
     uses org.phylospec.tiling.TileLibrary;
     uses org.phylospec.typeresolver.properties.GeneratorPropertyProvider;

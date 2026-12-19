@@ -1,5 +1,7 @@
 package org.phylospec.errors;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import org.phylospec.lexer.Range;
 
@@ -21,6 +23,8 @@ import org.phylospec.lexer.Range;
  * @param endColumn the last column of the problematic code
  * @param error     the underlying error, used for pretty-printing
  */
+// the underlying error is left out of the JSON, as its content is covered by the other fields
+@JsonIgnoreProperties("error")
 public record Diagnostic(
         Severity severity,
         String message,
@@ -33,7 +37,9 @@ public record Diagnostic(
         Error error) {
 
     public enum Severity {
+        @JsonProperty("error")
         ERROR,
+        @JsonProperty("warning")
         WARNING
     }
 
