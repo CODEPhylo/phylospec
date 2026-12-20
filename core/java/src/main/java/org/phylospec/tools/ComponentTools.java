@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
+import org.phylospec.repository.PhyloSpecRepository;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
@@ -148,16 +149,31 @@ class ComponentTools {
                 description = "Also search this component library. Can be repeated.")
         private List<String> libraryFiles = List.of();
 
-        /** Loads the core component libraries and every library passed with {@code --library}. */
+        /** Loads the component libraries of the central repository and every library passed with {@code --library}. */
         private List<ComponentLibrary> loadComponentLibraries() throws IOException {
             try {
-                List<ComponentLibrary> libraries = new ArrayList<>(ComponentResolver.loadCoreComponentLibraries());
+                List<ComponentLibrary> bundledLibraries = ComponentResolver.loadCoreComponentLibraries();
+                List<ComponentLibrary> libraries = new ArrayList<>(loadRepositoryLibraries(bundledLibraries));
                 for (String libraryFile : this.libraryFiles) {
                     libraries.add(ComponentResolver.loadLibraryFromFile(libraryFile));
                 }
                 return libraries;
             } catch (IOException e) {
                 throw new IOException("Could not read a component library: " + e.getMessage(), e);
+            }
+        }
+
+        /**
+         * Returns the newest version of every library in the central repository, also considering the
+         * bundled libraries. If the repository can neither be reached nor found in the cache, the
+         * bundled libraries are returned instead.
+         */
+        private List<ComponentLibrary> loadRepositoryLibraries(List<ComponentLibrary> bundledLibraries) {
+            try {
+                return PhyloSpecRepository.loadCentral().getLatestLibraries(bundledLibraries);
+            } catch (IOException e) {
+                System.err.println("Could not load the PhyloSpec repository: " + e.getMessage());
+                return bundledLibraries;
             }
         }
     }
