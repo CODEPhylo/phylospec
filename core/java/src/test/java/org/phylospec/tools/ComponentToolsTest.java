@@ -17,7 +17,7 @@ public class ComponentToolsTest {
         assertTrue(first.get("qualifiedName").asText().endsWith(".Normal"));
         assertEquals("distribution", first.get("kind").asText());
         assertEquals(
-                "Normal(mean: Real, sd: PositiveReal) -> Real",
+                "Normal(mean: phylospec.types.Real, sd: phylospec.types.PositiveReal) -> phylospec.types.Real",
                 first.get("signature").asText());
     }
 
@@ -40,20 +40,20 @@ public class ComponentToolsTest {
 
     @Test
     public void findFiltersByKindAndReturnedType() throws IOException {
-        JsonNode report = ToolRun.run("find", "--kind", "distribution", "--returns", "Tree")
+        JsonNode report = ToolRun.run("find", "--kind", "distribution", "--returns", "phylospec.types.Tree")
                 .json();
 
         assertTrue(report.get("count").asInt() > 0);
         for (JsonNode match : report.get("matches")) {
             assertEquals("distribution", match.get("kind").asText());
-            assertTrue(match.get("signature").asText().contains(") -> Tree"));
+            assertTrue(match.get("signature").asText().contains(") -> phylospec.types.Tree"));
         }
     }
 
     @Test
     public void findReturnsIncludesSubtypes() throws IOException {
         // Exponential draws PositiveReal values, which are Real values as well
-        JsonNode matches = ToolRun.run("find", "--returns", "Real", "--limit", "1000")
+        JsonNode matches = ToolRun.run("find", "--returns", "phylospec.types.Real", "--limit", "1000")
                 .json()
                 .get("matches");
 
@@ -72,6 +72,12 @@ public class ComponentToolsTest {
         assertEquals(report.get("count").asInt() - 3, report.get("omitted").asInt());
         assertEquals(0, ToolRun.run("find", "Yule").json().get("omitted").asInt());
         assertEquals(2, ToolRun.run("find", "--limit", "-1").exitCode());
+    }
+
+    @Test
+    public void findRejectsTypesOutsideTheirNamespace() {
+        // a type named like a known one in another namespace must not be matched by its atomic name
+        assertEquals(2, ToolRun.run("find", "--returns", "other.namespace.Real").exitCode());
     }
 
     @Test
@@ -99,7 +105,7 @@ public class ComponentToolsTest {
         JsonNode type =
                 ToolRun.run("describe", "PositiveReal").json().get("matches").get(0);
 
-        assertEquals("NonNegativeReal", type.get("extends").asText());
+        assertEquals("phylospec.types.NonNegativeReal", type.get("extends").asText());
         assertEquals("type", type.get("kind").asText());
     }
 

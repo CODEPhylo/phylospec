@@ -9,6 +9,7 @@ import java.util.concurrent.Callable;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.repository.PhyloSpecRepository;
+import org.phylospec.typeresolver.TypeError;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
@@ -85,8 +86,13 @@ class ComponentTools {
             }
 
             String text = this.words.isEmpty() ? null : String.join(" ", this.words);
-            ArrayNode matches =
-                    new ComponentSearch(this.options.loadComponentLibraries()).find(text, this.kind, this.returns);
+            ArrayNode matches;
+            try {
+                matches =
+                        new ComponentSearch(this.options.loadComponentLibraries()).find(text, this.kind, this.returns);
+            } catch (TypeError e) {
+                throw new ParameterException(this.spec.commandLine(), e.getMessage());
+            }
 
             ObjectNode report = Tools.JSON_MAPPER.createObjectNode();
             report.put("count", matches.size());
