@@ -152,28 +152,13 @@ class ComponentTools {
         /** Loads the component libraries of the central repository and every library passed with {@code --library}. */
         private List<ComponentLibrary> loadComponentLibraries() throws IOException {
             try {
-                List<ComponentLibrary> bundledLibraries = ComponentResolver.loadCoreComponentLibraries();
-                List<ComponentLibrary> libraries = new ArrayList<>(loadRepositoryLibraries(bundledLibraries));
+                List<ComponentLibrary> libraries = new ArrayList<>(PhyloSpecRepository.loadLatestComponentLibraries());
                 for (String libraryFile : this.libraryFiles) {
                     libraries.add(ComponentResolver.loadLibraryFromFile(libraryFile));
                 }
                 return libraries;
             } catch (IOException e) {
                 throw new IOException("Could not read a component library: " + e.getMessage(), e);
-            }
-        }
-
-        /**
-         * Returns the newest version of every library in the central repository, also considering the
-         * bundled libraries. If the repository can neither be reached nor found in the cache, the
-         * bundled libraries are returned instead.
-         */
-        private List<ComponentLibrary> loadRepositoryLibraries(List<ComponentLibrary> bundledLibraries) {
-            try {
-                return PhyloSpecRepository.loadCentral().getLatestLibraries(bundledLibraries);
-            } catch (IOException e) {
-                System.err.println("Could not load the PhyloSpec repository: " + e.getMessage());
-                return bundledLibraries;
             }
         }
     }

@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
 import org.phylospec.Utils;
-import org.phylospec.repository.PhyloSpecRepository;
 import org.phylospec.typeresolver.TypeError;
 
 /**
@@ -21,13 +20,6 @@ public class ComponentResolver {
 
     private final Map<String, List<Generator>> knownGenerators; // there might be multiple generators with the same name
     private final Map<String, Type> knownTypes;
-
-    /**
-     * Registers the newest version of every component library of the given repository.
-     */
-    public ComponentResolver(PhyloSpecRepository repository) {
-        this(repository.getLatestLibraries());
-    }
 
     public ComponentResolver(List<ComponentLibrary> componentLibraries) {
         this.componentLibraries = new ArrayList<>();
