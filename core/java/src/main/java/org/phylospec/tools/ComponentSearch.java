@@ -4,27 +4,29 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.phylospec.Utils;
 import org.phylospec.components.Argument;
 import org.phylospec.components.ComponentLibrary;
+import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.Generator;
 import org.phylospec.components.ParsedType;
 import org.phylospec.components.Type;
+import org.phylospec.typeresolver.ResolvedType;
+import org.phylospec.typeresolver.ResolvedTypeSet;
+import org.phylospec.typeresolver.TypeError;
+import org.phylospec.typeresolver.TypeUtils;
 
 /**
  * Searches the generators (distributions and functions) and types of a set of component
  * libraries, and reports them as JSON.
  *
- * <p>The libraries are only read, never registered with a {@link
- * org.phylospec.components.ComponentResolver}, so the names and types are reported exactly as
- * they are written in the library files.
+ * <p>The libraries are registered with a {@link ComponentResolver}, so the types are reported
+ * with their qualified names, and a type filter matches subtypes the same way the type checker
+ * does. The libraries are changed by the registration, so they must not be shared with other
+ * users.
  */
 class ComponentSearch {
 
@@ -41,20 +43,17 @@ class ComponentSearch {
     }
 
     private final List<Entry> entries = new ArrayList<>();
-    private final Map<String, String> parentTypeNames = new HashMap<>();
+    private final ComponentResolver componentResolver;
 
     ComponentSearch(List<ComponentLibrary> libraries) {
+        this.componentResolver = new ComponentResolver(libraries);
+
         for (ComponentLibrary library : libraries) {
             for (Generator generator : library.getGenerators()) {
                 this.entries.add(Entry.fromGenerator(generator));
             }
             for (Type type : library.getTypes()) {
                 this.entries.add(Entry.fromType(type));
-
-                String parent = type.getExtends() != null ? type.getExtends() : type.getAlias();
-                if (parent != null) {
-                    this.parentTypeNames.putIfAbsent(type.getName(), new ParsedType(parent).getAtomicTypeName());
-                }
             }
         }
     }
@@ -86,20 +85,23 @@ class ComponentSearch {
         return result;
     }
 
-    /** Checks if the component produces values of the given type or of one of its subtypes. */
+    /**
+     * Checks if the component produces values of the given type or of one of its subtypes. Throws
+     * a {@link org.phylospec.typeresolver.TypeError} if the given type does not exist.
+     */
     private boolean isProducing(Entry entry, String typeName) {
         if (entry.producedType() == null) return false;
 
-        String wanted = new ParsedType(typeName).getAtomicTypeName();
-        String current = new ParsedType(entry.producedType()).getAtomicTypeName();
+        ResolvedTypeSet wanted = ResolvedType.fromString(typeName, this.componentResolver, true);
 
-        // libraries are not validated here, so their types might extend each other in a cycle
-        Set<String> visited = new HashSet<>();
-        while (current != null && visited.add(current)) {
-            if (current.equalsIgnoreCase(wanted)) return true;
-            current = this.parentTypeNames.get(current);
+        // the produced type of a generic generator is a type parameter, which does not match any type
+        ResolvedTypeSet produced;
+        try {
+            produced = ResolvedType.fromString(entry.producedType(), this.componentResolver, true);
+        } catch (TypeError e) {
+            return false;
         }
-        return false;
+        return TypeUtils.canBeAssignedTo(produced, wanted, this.componentResolver);
     }
 
     /* describe */
@@ -163,14 +165,10 @@ class ComponentSearch {
         }
 
         static Entry fromType(Type type) {
+            // the registration has qualified the name of the type already
+            String name = type.getName().substring(type.getName().lastIndexOf('.') + 1);
             return new Entry(
-                    type,
-                    Kind.TYPE,
-                    type.getName(),
-                    type.getNamespace() + "." + type.getName(),
-                    type.getDescription(),
-                    null,
-                    List.of());
+                    type, Kind.TYPE, name, type.getNamespace() + "." + name, type.getDescription(), null, List.of());
         }
 
         String getSearchText() {
