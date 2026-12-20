@@ -120,7 +120,7 @@ class RepositoryCache {
                     .setMode(ResetCommand.ResetType.HARD)
                     .setRef(remoteCommit)
                     .call();
-        } catch (GitAPIException | RuntimeException e) {
+        } catch (GitAPIException | IOException | RuntimeException e) {
             throw new IOException(
                     "The cached clone of the component repository '" + repoUri + "' could not be updated. "
                             + "You can remove '" + repositoryPath + "' to clone the repository again.",
@@ -131,7 +131,7 @@ class RepositoryCache {
     /**
      * Returns the commit the remote repository currently points at, without cloning it.
      */
-    private static String getRemoteCommit(String repoUri) throws GitAPIException {
+    private static String getRemoteCommit(String repoUri) throws GitAPIException, IOException {
         Map<String, Ref> remoteRefs =
                 Git.lsRemoteRepository().setRemote(repoUri).callAsMap();
 
@@ -141,8 +141,7 @@ class RepositoryCache {
                 return ref.getObjectId().name();
         }
 
-        throw new IllegalArgumentException(
-                "The component repository '" + repoUri + "' does not have a main or master branch.");
+        throw new IOException("The component repository '" + repoUri + "' does not have a main or master branch.");
     }
 
     /* helper functions for the cache layout */
