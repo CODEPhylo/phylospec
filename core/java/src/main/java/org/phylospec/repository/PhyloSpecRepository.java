@@ -53,12 +53,24 @@ public class PhyloSpecRepository {
     }
 
     /**
-     * Loads the core component library bundled with this package.
-     * This does not need any network access, but it only contains the single core component
-     * library this package was built with. No engine specifications are loaded.
+     * Returns the newest version of every component library of the central repository, also
+     * considering the core component library bundled with this package. If the central repository
+     * can neither be reached nor found in the cache, only the bundled library is returned.
      */
-    public static PhyloSpecRepository loadBundled() throws IOException {
-        return new PhyloSpecRepository(ComponentResolver.loadCoreComponentLibraries(), List.of());
+    public static List<ComponentLibrary> loadLatestComponentLibraries() throws IOException {
+        List<ComponentLibrary> bundledLibraries = ComponentResolver.loadCoreComponentLibraries();
+        try {
+            // the libraries are parsed again for every caller, because registering them in a
+            // ComponentResolver changes them, and the cached repository must not be changed
+            Path componentsPath =
+                    RepositoryCache.getRepositoryPath(CENTRAL_REPOSITORY_URI).resolve(COMPONENTS_DIRECTORY_NAME);
+            List<ComponentLibrary> libraries =
+                    loadJsonFiles(componentsPath, "component library", ComponentResolver::loadLibraryFromInputStream);
+            return new PhyloSpecRepository(libraries, List.of()).getLatestLibraries(bundledLibraries);
+        } catch (IOException e) {
+            System.err.println("Could not load the PhyloSpec repository: " + e.getMessage());
+            return bundledLibraries;
+        }
     }
 
     /**
@@ -149,13 +161,6 @@ public class PhyloSpecRepository {
     /* component libraries */
 
     /**
-     * Returns the newest version of every component library in the repository.
-     */
-    public List<ComponentLibrary> getLatestLibraries() {
-        return getLatest(libraries, ComponentLibrary::getName, ComponentLibrary::getVersion);
-    }
-
-    /**
      * Returns the newest version of every component library, choosing among the libraries in
      * the repository and the given additional libraries, such as the ones bundled with this
      * package. If both hold the same version, the repository's copy is used.
@@ -168,20 +173,6 @@ public class PhyloSpecRepository {
         List<ComponentLibrary> candidates = new ArrayList<>(libraries);
         candidates.addAll(additionalLibraries);
         return getLatest(candidates, ComponentLibrary::getName, ComponentLibrary::getVersion);
-    }
-
-    /**
-     * Returns the component library with the given name and version, if the repository contains it.
-     */
-    public Optional<ComponentLibrary> getLibrary(String name, String version) {
-        return get(libraries, ComponentLibrary::getName, ComponentLibrary::getVersion, name, version);
-    }
-
-    /**
-     * Returns all versions of the component library with the given name, newest first.
-     */
-    public List<String> getAvailableLibraryVersions(String name) {
-        return getAvailableVersions(libraries, ComponentLibrary::getName, ComponentLibrary::getVersion, name);
     }
 
     /* engine specifications */

@@ -150,7 +150,7 @@ class ValidateTool implements Callable<Integer> {
         Path folder = this.file.toAbsolutePath().getParent();
         if (folder != null) workspace.FOLDERS.add(folder);
 
-        ComponentResolver resolver = new ComponentResolver(ComponentResolver.loadCoreComponentLibraries());
+        ComponentResolver resolver = new ComponentResolver(PhyloSpecRepository.loadLatestComponentLibraries());
         return new Validator(resolver, workspace, engines).validate(source).diagnostics();
     }
 

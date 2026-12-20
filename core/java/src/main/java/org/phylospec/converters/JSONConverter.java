@@ -10,7 +10,7 @@ import org.phylospec.ast.transformers.AttachComponentNamespaces;
 import org.phylospec.ast.transformers.EvaluateLiterals;
 import org.phylospec.ast.transformers.RemoveGroupings;
 import org.phylospec.components.ComponentLibrary;
-import org.phylospec.components.ComponentResolver;
+import org.phylospec.repository.PhyloSpecRepository;
 
 public class JSONConverter {
 
@@ -23,7 +23,7 @@ public class JSONConverter {
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
         mapper.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 
-        List<ComponentLibrary> componentLibraries = ComponentResolver.loadCoreComponentLibraries();
+        List<ComponentLibrary> componentLibraries = PhyloSpecRepository.loadLatestComponentLibraries();
 
         AttachComponentNamespaces resolveFullQualifiers = new AttachComponentNamespaces(componentLibraries);
         RemoveGroupings removeGroupings = new RemoveGroupings();

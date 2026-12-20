@@ -26,35 +26,22 @@ class EngineRegistry {
 
     EngineRegistry() {
         PhyloSpecRepository loadedRepository = null;
-        List<ComponentLibrary> libraries;
-
         try {
             loadedRepository = PhyloSpecRepository.loadCentral();
-            // also consider the bundled library: the repository may only hold versions in a format
-            // this package cannot read, which are skipped, or older versions than the bundled one
-            libraries = loadedRepository.getLatestLibraries(loadBundledLibraries());
-        } catch (IOException | RuntimeException e) {
-            // the repository can neither be reached nor found in the cache. we fall back to the
-            // bundled core library, so that a document is still lexed, parsed and type checked
-            System.err.println("Could not load the PhyloSpec repository: " + e.getMessage());
-            libraries = loadBundledLibraries();
+        } catch (IOException e) {
+            // the component libraries below report the problem and fall back to the bundled library
         }
-
         this.repository = loadedRepository;
-        this.componentResolver = new ComponentResolver(libraries);
-    }
 
-    /**
-     * Loads the core component library this package was built with.
-     */
-    private static List<ComponentLibrary> loadBundledLibraries() {
+        List<ComponentLibrary> libraries;
         try {
-            return ComponentResolver.loadCoreComponentLibraries();
+            libraries = PhyloSpecRepository.loadLatestComponentLibraries();
         } catch (IOException e) {
             // the bundled library is on the classpath, so this should not happen
             System.err.println("Could not load the bundled component library: " + e.getMessage());
-            return List.of();
+            libraries = List.of();
         }
+        this.componentResolver = new ComponentResolver(libraries);
     }
 
     ComponentResolver getComponentResolver() {
