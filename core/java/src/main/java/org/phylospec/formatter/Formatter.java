@@ -17,8 +17,8 @@ import org.phylospec.parser.Parser;
  * are indented, comments are kept next to the code they belong to, and single empty lines
  * between statements are preserved.
  *
- * <p>The formatter only changes whitespace and removes trailing commas. This is checked
- * after every formatting.
+ * <p>The formatter only changes whitespace, removes trailing commas, and shortens arguments
+ * like {@code tree=tree} to {@code tree}. This is checked after every formatting.
  */
 public class Formatter {
 
@@ -211,7 +211,7 @@ public class Formatter {
 
     /**
      * Makes sure that the formatted script consists of the same tokens and comments as the
-     * original one. Only line breaks and trailing commas may differ.
+     * original one. Only line breaks, trailing commas, and repeated argument names may differ.
      */
     private void verifyOnlyWhitespaceChanged(
             List<Token> originalTokens, List<Token> originalComments, String formatted) {
@@ -238,22 +238,28 @@ public class Formatter {
         }
     }
 
-    /** Returns the tokens which are not line breaks or trailing commas. */
+    /**
+     * Returns the tokens which are not line breaks, trailing commas, or repeated argument
+     * names.
+     */
     private List<String> getSignificantTokens(List<Token> tokens) {
-        List<String> significantTokens = new ArrayList<>();
+        List<Token> significantTokens = new ArrayList<>();
 
         for (int i = 0; i < tokens.size(); i++) {
             Token token = tokens.get(i);
             if (token.type == TokenType.EOL) continue;
             if (token.type == TokenType.COMMA && this.isFollowedByClosingBracket(tokens, i)) continue;
-
-            // these keywords consist of two words, which might be separated by a tab
-            boolean hasFixedLexeme = token.type == TokenType.OBSERVED_AS || token.type == TokenType.OBSERVED_BETWEEN;
-
-            significantTokens.add(hasFixedLexeme ? token.type.name() : token.type + " " + token.lexeme);
+            significantTokens.add(token);
         }
 
-        return significantTokens;
+        return this.removeRepeatedArgumentNames(significantTokens).stream()
+                .map(token -> {
+                    // these keywords consist of two words, which might be separated by a tab
+                    boolean hasFixedLexeme =
+                            token.type == TokenType.OBSERVED_AS || token.type == TokenType.OBSERVED_BETWEEN;
+                    return hasFixedLexeme ? token.type.name() : token.type + " " + token.lexeme;
+                })
+                .toList();
     }
 
     private boolean isFollowedByClosingBracket(List<Token> tokens, int position) {
@@ -263,5 +269,36 @@ public class Formatter {
             return type == TokenType.RIGHT_PAREN || type == TokenType.RIGHT_SQUARE_BRACKET;
         }
         return false;
+    }
+
+    /**
+     * Removes the argument names of arguments like {@code tree=tree}, where a variable is
+     * passed to an argument with the same name. These are equivalent to {@code tree}.
+     */
+    private List<Token> removeRepeatedArgumentNames(List<Token> tokens) {
+        List<Token> result = new ArrayList<>();
+
+        for (int i = 0; i < tokens.size(); i++) {
+            Token token = tokens.get(i);
+
+            boolean isArgumentStart = 0 < i
+                    && (tokens.get(i - 1).type == TokenType.LEFT_PAREN || tokens.get(i - 1).type == TokenType.COMMA);
+            boolean isRepeatedName = i + 3 < tokens.size()
+                    && token.type == TokenType.IDENTIFIER
+                    && tokens.get(i + 1).type == TokenType.EQUAL
+                    && tokens.get(i + 2).type == TokenType.IDENTIFIER
+                    && tokens.get(i + 2).lexeme.equals(token.lexeme)
+                    && (tokens.get(i + 3).type == TokenType.COMMA || tokens.get(i + 3).type == TokenType.RIGHT_PAREN);
+
+            if (isArgumentStart && isRepeatedName) {
+                // skip the argument name and the equal sign
+                i++;
+                continue;
+            }
+
+            result.add(token);
+        }
+
+        return result;
     }
 }

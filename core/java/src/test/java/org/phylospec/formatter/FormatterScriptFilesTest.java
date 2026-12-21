@@ -58,7 +58,11 @@ public class FormatterScriptFilesTest {
         }
     }
 
-    /** Returns the printed AST including the blocks of each statement, or null if there are errors. */
+    /**
+     * Returns the printed AST including the blocks of each statement, or null if there are
+     * errors. Arguments like {@code tree=tree} are printed without their name, as the formatter
+     * shortens them to {@code tree}.
+     */
     private List<String> parse(String source) {
         List<Error> errors = new ArrayList<>();
 
@@ -73,6 +77,7 @@ public class FormatterScriptFilesTest {
         AstPrinter printer = new AstPrinter();
         return statements.stream()
                 .map(statement -> statement.block + " " + statement.accept(printer))
+                .map(printed -> printed.replaceAll("\\(AA (\\w+) \\1\\)", "(AA null $1)"))
                 .toList();
     }
 

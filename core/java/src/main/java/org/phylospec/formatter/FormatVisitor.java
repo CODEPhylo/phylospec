@@ -225,6 +225,12 @@ class FormatVisitor implements AstVisitor<Doc, Doc, Doc> {
     @Override
     public Doc visitAssignedArgument(Expr.AssignedArgument expr) {
         if (expr.name == null) return this.print(expr.expression);
+
+        // a variable with the same name as the argument does not need the argument name
+        if (expr.expression instanceof Expr.Variable variable && variable.variableName.equals(expr.name)) {
+            return this.print(expr.expression);
+        }
+
         return Doc.concat(Doc.text(expr.name + "="), this.print(expr.expression));
     }
 

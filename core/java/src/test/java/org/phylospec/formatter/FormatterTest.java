@@ -32,6 +32,23 @@ public class FormatterTest {
     }
 
     @Test
+    public void testOmitsArgumentNamesRepeatedByTheVariable() {
+        assertFormatted("""
+                Tree tree ~ Yule(birthRate=birthRate, taxa = taxa)
+                Alignment a ~ PhyloCTMC(tree=tree, qMatrix=HKY(kappa=kappa), siteRates=rates)
+                Real x ~ Normal(mean=mean[1], sd~sd, rate=rate + 1)
+                Real y = f(x=x)
+                """, """
+                Tree tree ~ Yule(birthRate, taxa)
+                Alignment a ~ PhyloCTMC(
+                    tree, qMatrix=HKY(kappa), siteRates=rates
+                )
+                Real x ~ Normal(mean=mean[1], sd~sd, rate=rate + 1)
+                Real y = f(x)
+                """);
+    }
+
+    @Test
     public void testKeepsLiteralsAsWritten() {
         assertFormatted("""
                 Real a = 1_000.5e-3
@@ -81,7 +98,7 @@ public class FormatterTest {
                     2.0,
                 ]
                 """, """
-                Tree tree ~ Yule(birthRate=1.0, taxa=taxa)
+                Tree tree ~ Yule(birthRate=1.0, taxa)
                 Vector<Real> v = [1.0, 2.0]
                 """);
     }
@@ -92,8 +109,8 @@ public class FormatterTest {
                 Alignment alignment ~ PhyloCTMC(tree=tree, qMatrix=HKY(kappa=kappa, baseFrequencies=frequencies), siteRates=rates, branchRates=clock)
                 """, """
                 Alignment alignment ~ PhyloCTMC(
-                    tree=tree,
-                    qMatrix=HKY(kappa=kappa, baseFrequencies=frequencies),
+                    tree,
+                    qMatrix=HKY(kappa, baseFrequencies=frequencies),
                     siteRates=rates,
                     branchRates=clock
                 )

@@ -6,6 +6,8 @@ module org.phylospec.core {
     requires info.picocli;
     requires java.compiler;
     requires org.eclipse.jgit;
+    // jgit is an automatic module and cannot declare its own dependency on slf4j
+    requires org.slf4j;
     requires transitive org.eclipse.lsp4j;
     requires transitive org.eclipse.lsp4j.jsonrpc;
 

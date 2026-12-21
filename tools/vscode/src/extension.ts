@@ -151,9 +151,7 @@ function registerEngineCommands(context: vscode.ExtensionContext) {
       if (!available) return;
 
       if (!available.succeeded) {
-        vscode.window.showWarningMessage(
-          `PhyloSpec: ${available.description}`,
-        );
+        vscode.window.showWarningMessage(`PhyloSpec: ${available.description}`);
         return;
       }
 
