@@ -555,6 +555,7 @@ public class TileProcessorTest {
                 componentLibrary,
                 """
                 {
+                  "schemaVersion": 5,
                   "componentLibrary": {
                     "name": "Test package",
                     "version": "1.0.0",
@@ -656,6 +657,7 @@ public class TileProcessorTest {
                                 "package-components.json",
                                 """
                                 {
+                                  "schemaVersion": 5,
                                   "componentLibrary": {
                                     "name": "Annotated package",
                                     "version": "1.0.0",
@@ -2706,6 +2708,7 @@ public class TileProcessorTest {
                 componentLibrary,
                 """
                 {
+                  "schemaVersion": 5,
                   "componentLibrary": {
                     "name": "Type binding test package",
                     "version": "1.0.0",

@@ -1,4 +1,5 @@
-{"componentLibrary": {
+{"schemaVersion": 5,
+  "componentLibrary": {
   "types": [
     {
       "name": "Boolean",

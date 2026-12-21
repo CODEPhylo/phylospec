@@ -5,9 +5,16 @@
   "description": "Schema for validating component libraries with enhanced metadata, UI hints, and examples",
   "type": "object",
   "required": [
+    "schemaVersion",
     "componentLibrary"
   ],
   "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 5,
+      "default": 5,
+      "description": "Version of the schema this file follows, always 5 for this schema"
+    },
     "componentLibrary": {
       "type": "object",
       "required": [

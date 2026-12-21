@@ -21,6 +21,7 @@ import javax.annotation.processing.Generated;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonPropertyOrder({
+    "schemaVersion",
     "name",
     "engineVersion",
     "dependsOn",
@@ -31,6 +32,14 @@ import javax.annotation.processing.Generated;
 @Generated("jsonschema2pojo")
 public class EngineSpecificationSchema {
 
+    /**
+     * Version of the schema this file follows, always 1 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    @JsonPropertyDescription("Version of the schema this file follows, always 1 for this schema")
+    private Integer schemaVersion = 1;
     /**
      * Name of the engine
      * (Required)
@@ -81,6 +90,26 @@ public class EngineSpecificationSchema {
 
     @JsonIgnore
     private Map<String, Object> additionalProperties = new LinkedHashMap<String, Object>();
+
+    /**
+     * Version of the schema this file follows, always 1 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    public Integer getSchemaVersion() {
+        return schemaVersion;
+    }
+
+    /**
+     * Version of the schema this file follows, always 1 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    public void setSchemaVersion(Integer schemaVersion) {
+        this.schemaVersion = schemaVersion;
+    }
 
     /**
      * Name of the engine
@@ -219,6 +248,10 @@ public class EngineSpecificationSchema {
                 .append('@')
                 .append(Integer.toHexString(System.identityHashCode(this)))
                 .append('[');
+        sb.append("schemaVersion");
+        sb.append('=');
+        sb.append(((this.schemaVersion == null) ? "<null>" : this.schemaVersion));
+        sb.append(',');
         sb.append("name");
         sb.append('=');
         sb.append(((this.name == null) ? "<null>" : this.name));
@@ -262,6 +295,7 @@ public class EngineSpecificationSchema {
         result = ((result * 31)
                 + ((this.installationInstructions == null) ? 0 : this.installationInstructions.hashCode()));
         result = ((result * 31) + ((this.installationWebsite == null) ? 0 : this.installationWebsite.hashCode()));
+        result = ((result * 31) + ((this.schemaVersion == null) ? 0 : this.schemaVersion.hashCode()));
         result = ((result * 31) + ((this.dependsOn == null) ? 0 : this.dependsOn.hashCode()));
         result = ((result * 31) + ((this.name == null) ? 0 : this.name.hashCode()));
         result = ((result * 31) + ((this.generators == null) ? 0 : this.generators.hashCode()));
@@ -278,19 +312,22 @@ public class EngineSpecificationSchema {
             return false;
         }
         EngineSpecificationSchema rhs = ((EngineSpecificationSchema) other);
-        return ((((((((this.engineVersion == rhs.engineVersion)
-                                                                || ((this.engineVersion != null)
-                                                                        && this.engineVersion.equals(
-                                                                                rhs.engineVersion)))
-                                                        && ((this.installationInstructions
-                                                                        == rhs.installationInstructions)
-                                                                || ((this.installationInstructions != null)
-                                                                        && this.installationInstructions.equals(
-                                                                                rhs.installationInstructions))))
-                                                && ((this.installationWebsite == rhs.installationWebsite)
-                                                        || ((this.installationWebsite != null)
-                                                                && this.installationWebsite.equals(
-                                                                        rhs.installationWebsite))))
+        return (((((((((this.engineVersion == rhs.engineVersion)
+                                                                        || ((this.engineVersion != null)
+                                                                                && this.engineVersion.equals(
+                                                                                        rhs.engineVersion)))
+                                                                && ((this.installationInstructions
+                                                                                == rhs.installationInstructions)
+                                                                        || ((this.installationInstructions != null)
+                                                                                && this.installationInstructions.equals(
+                                                                                        rhs.installationInstructions))))
+                                                        && ((this.installationWebsite == rhs.installationWebsite)
+                                                                || ((this.installationWebsite != null)
+                                                                        && this.installationWebsite.equals(
+                                                                                rhs.installationWebsite))))
+                                                && ((this.schemaVersion == rhs.schemaVersion)
+                                                        || ((this.schemaVersion != null)
+                                                                && this.schemaVersion.equals(rhs.schemaVersion))))
                                         && ((this.dependsOn == rhs.dependsOn)
                                                 || ((this.dependsOn != null) && this.dependsOn.equals(rhs.dependsOn))))
                                 && ((this.name == rhs.name) || ((this.name != null) && this.name.equals(rhs.name))))

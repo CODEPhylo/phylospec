@@ -48,7 +48,7 @@ Phylonco has the same layout.
 
 | Part | File | Purpose |
 | --- | --- | --- |
-| Component library | `src/main/resources/popfunc-components.json` | Declares the new types and generators in the package's own namespace. It follows the [component library schema](../schema/component-library.schema.json). |
+| Component library | `src/main/resources/popfunc-components.json` | Declares the new types and generators in the package's own namespace. It follows the [component library schema](../schema/component-library.schema.json) and declares this with a top-level `"schemaVersion"` (currently `5`). |
 | Tiles | `src/main/java/mappings/` or `src/main/java/tiles/` | Build the BEAST object for each generator. |
 | Tile library | `src/main/java/tiles/popfunc/PopFuncTileLibrary.java` | Gives the library its ID, names the component library and lists the tiles. |
 | Registration | `src/main/resources/META-INF/services/org.phylospec.tiling.TileLibrary` and `module-info.java` | Lets the command line find the tile library. |

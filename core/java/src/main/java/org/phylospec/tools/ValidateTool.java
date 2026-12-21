@@ -2,9 +2,10 @@ package org.phylospec.tools;
 
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintWriter;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.stream.Collectors;
 import org.phylospec.Validator;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
+import org.phylospec.components.SchemaVersions;
 import org.phylospec.errors.Diagnostic;
 import org.phylospec.repository.PhyloSpecRepository;
 import org.phylospec.workspace.Workspace;
@@ -129,7 +131,13 @@ class ValidateTool implements Callable<Integer> {
     private EngineSpecificationSchema loadEngine(String argument) throws IOException {
         try {
             if (argument.endsWith(".json")) {
-                return Tools.JSON_MAPPER.readValue(new File(argument), EngineSpecificationSchema.class);
+                try (InputStream input = Files.newInputStream(Path.of(argument))) {
+                    return SchemaVersions.readDocument(
+                            input,
+                            EngineSpecificationSchema.class,
+                            SchemaVersions.ENGINE_SPECIFICATION,
+                            "engine specification '" + argument + "'");
+                }
             }
 
             PhyloSpecRepository repository = PhyloSpecRepository.loadCentral();

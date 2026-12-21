@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 5,
   "componentLibrary": {
     "name": "PopFunc",
     "version": "0.1.0",

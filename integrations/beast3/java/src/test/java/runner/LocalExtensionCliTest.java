@@ -309,6 +309,7 @@ class LocalExtensionCliTest {
         if (includeComponents) {
             resources.put("fixture-components.json", """
                         {
+                          "schemaVersion": 5,
                           "componentLibrary": {
                             "name": "Local fixture components", "version": "2.0-fixture", "types": [],
                             "generators": [{
