@@ -243,6 +243,58 @@ public class PhyloSpecCliTest {
     }
 
     @Test
+    void formatsAScriptInPlace(@TempDir Path directory) throws Exception {
+        Path source = directory.resolve("model.phylospec");
+        Files.writeString(source, "// prior\nmodel {\nReal   x ~ Normal( mean=0.0,sd=1.0 ) // draw\n}");
+
+        CliResult formatted = invoke("format", source.toString());
+        assertEquals(0, formatted.exitCode(), formatted.stderr());
+        assertTrue(formatted.stdout().contains("Formatted: "), formatted.stdout());
+        assertEquals("// prior\nmodel {\n    Real x ~ Normal(mean=0.0, sd=1.0) // draw\n}\n", Files.readString(source));
+
+        CliResult unchanged = invoke("format", source.toString());
+        assertEquals(0, unchanged.exitCode(), unchanged.stderr());
+        assertTrue(unchanged.stdout().contains("Already formatted: "), unchanged.stdout());
+    }
+
+    @Test
+    void formatCheckReportsUnformattedScriptsWithoutWriting(@TempDir Path directory) throws Exception {
+        Path source = directory.resolve("model.phylospec");
+        Files.writeString(source, "Real   x = 1");
+
+        CliResult result = invoke("format", "--check", source.toString());
+        assertEquals(1, result.exitCode(), result.stderr());
+        assertTrue(result.stdout().contains("Not formatted: "), result.stdout());
+        assertEquals("Real   x = 1", Files.readString(source));
+
+        Files.writeString(source, "Real x = 1\n");
+        assertEquals(0, invoke("format", "--check", source.toString()).exitCode());
+    }
+
+    @Test
+    void formatLeavesScriptsWithSyntaxErrorsUnchanged(@TempDir Path directory) throws Exception {
+        Path source = directory.resolve("model.phylospec");
+        Files.writeString(source, "Real   x = (1 +");
+
+        CliResult result = invoke("format", source.toString());
+        assertEquals(1, result.exitCode());
+        assertTrue(result.stderr().contains("PARSING"), result.stderr());
+        assertFalse(result.stderr().contains("Usage:"), result.stderr());
+        assertEquals("Real   x = (1 +", Files.readString(source));
+    }
+
+    @Test
+    void formatRejectsEngineOptionsAndCheckIsOnlyForFormat() {
+        CliResult engine = invoke("format", "model.phylospec", "--engine", "beastx");
+        assertEquals(2, engine.exitCode());
+        assertTrue(engine.stderr().contains("The format subcommand only supports --check."), engine.stderr());
+
+        CliResult check = invoke("check", "model.phylospec", "--check");
+        assertEquals(2, check.exitCode());
+        assertTrue(check.stderr().contains("--check is only supported for the format subcommand."), check.stderr());
+    }
+
+    @Test
     void distinguishesMissingFilesAndLibrariesFromCommandErrors(@TempDir Path directory) throws Exception {
         Path source = directory.resolve("model.phylospec");
         Files.writeString(source, "Real x ~ Normal(mean=0.0, sd=1.0)");

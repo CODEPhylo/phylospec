@@ -54,7 +54,7 @@ printf 'Installation: %s\n' "$PHYLOSPEC_DIR"
 ```
 
 `--version` should report PhyloSpec and the BEAST runtime. `--help` lists `check`,
-`export` and `run`. The installation contains `bin/`, `lib/`, `examples/`, `USAGE.md`, and
+`export`, `run` and `format`. The installation contains `bin/`, `lib/`, `examples/`, `USAGE.md`, and
 `LICENSE`. The macOS Apple Silicon ZIP additionally contains `native/macos-arm64/`
 with BEAGLE libraries, version/build information, and its license. Move the whole
 installation directory together. The bundled backend uses the CPU; it does not
@@ -337,6 +337,25 @@ With a generic ZIP, configure an installed BEAGLE JNI and CPU plugin for this
 validation, for example by setting `JDK_JAVA_OPTIONS` to
 `"-Djava.library.path=/absolute/path/to/beagle/lib" -Dbeagle.resource.order=0`
 when invoking the launcher.
+
+## Format a script
+
+```sh
+"$PHYLOSPEC_DIR/bin/phylospec" format model.phylospec
+```
+
+The command rewrites the script in place with consistent indentation, spacing,
+line breaks and empty lines. Statements longer than 100 characters are broken up
+at their brackets, statements in blocks are indented by four spaces, and comments
+are kept next to the code they belong to. Only whitespace and trailing commas
+change. A script with syntax errors is reported and left unchanged.
+
+Add `--check` to only report whether the script is formatted. The command then
+exits with status 1 if formatting would change the script, without writing it.
+The `format` command does not load an engine and accepts no engine or library options.
+
+The PhyloSpec language server offers the same formatting to editors, for example
+through *Format Document* in VS Code.
 
 ## Use a local extension
 
