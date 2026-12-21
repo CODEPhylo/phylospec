@@ -1,6 +1,5 @@
 package org.phylospec.tiling;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -15,6 +14,7 @@ import org.phylospec.annotations.ComponentSource;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
+import org.phylospec.components.SchemaVersions;
 import org.phylospec.tiling.tiles.CandidateTile;
 import org.phylospec.tiling.tiles.GeneratorTile;
 
@@ -212,7 +212,6 @@ public abstract class TileLibrary<S> {
             throws IOException {
         Objects.requireNonNull(libraries, "libraries");
 
-        ObjectMapper mapper = new ObjectMapper();
         List<EngineSpecificationSchema> specifications = new ArrayList<>();
         for (TileLibrary<?> library : libraries) {
             Objects.requireNonNull(library, "libraries must not contain null");
@@ -233,7 +232,11 @@ public abstract class TileLibrary<S> {
                                 + "', but it was not found on the classpath.");
                     }
 
-                    EngineSpecificationSchema specification = mapper.readValue(input, EngineSpecificationSchema.class);
+                    EngineSpecificationSchema specification = SchemaVersions.readDocument(
+                            input,
+                            EngineSpecificationSchema.class,
+                            SchemaVersions.ENGINE_SPECIFICATION,
+                            "engine specification resource '" + resource + "'");
                     if (!libraryId.equals(specification.getName())) {
                         throw new IOException("Tile library '"
                                 + libraryId

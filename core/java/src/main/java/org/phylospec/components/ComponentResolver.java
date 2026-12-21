@@ -1,6 +1,5 @@
 package org.phylospec.components;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,18 +37,17 @@ public class ComponentResolver {
      */
     public static ComponentLibrary loadLibraryFromFile(String fileName) throws IOException {
         try (InputStream fileStream = new FileInputStream(fileName)) {
-            ObjectMapper mapper = new ObjectMapper();
-            ComponentLibrarySchema componentLibrary = mapper.readValue(fileStream, ComponentLibrarySchema.class);
-            return componentLibrary.getComponentLibrary();
+            return loadLibraryFromInputStream(fileStream);
         }
     }
 
     /**
-     * Loads a component library from an input stream.
+     * Loads a component library from an input stream. The library must declare the schema version
+     * of {@link ComponentLibrarySchema}.
      */
     public static ComponentLibrary loadLibraryFromInputStream(InputStream fileStream) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        ComponentLibrarySchema componentLibrary = mapper.readValue(fileStream, ComponentLibrarySchema.class);
+        ComponentLibrarySchema componentLibrary = SchemaVersions.readDocument(
+                fileStream, ComponentLibrarySchema.class, SchemaVersions.COMPONENT_LIBRARY, "component library");
         return componentLibrary.getComponentLibrary();
     }
 

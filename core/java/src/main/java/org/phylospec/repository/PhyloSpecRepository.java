@@ -1,6 +1,5 @@
 package org.phylospec.repository;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.zafarkhaja.semver.Version;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,6 +16,7 @@ import java.util.stream.Stream;
 import org.phylospec.components.ComponentLibrary;
 import org.phylospec.components.ComponentResolver;
 import org.phylospec.components.EngineSpecificationSchema;
+import org.phylospec.components.SchemaVersions;
 
 /**
  * A PhyloSpec repository holding all component libraries and engine specifications of a
@@ -118,8 +118,11 @@ public class PhyloSpecRepository {
      * Loads an engine specification from an input stream.
      */
     private static EngineSpecificationSchema loadEngineFromInputStream(InputStream fileStream) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.readValue(fileStream, EngineSpecificationSchema.class);
+        return SchemaVersions.readDocument(
+                fileStream,
+                EngineSpecificationSchema.class,
+                SchemaVersions.ENGINE_SPECIFICATION,
+                "engine specification");
     }
 
     /**

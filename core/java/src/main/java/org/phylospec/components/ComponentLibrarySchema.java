@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,10 +18,18 @@ import javax.annotation.processing.Generated;
  *
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@JsonPropertyOrder({"componentLibrary"})
+@JsonPropertyOrder({"schemaVersion", "componentLibrary"})
 @Generated("jsonschema2pojo")
 public class ComponentLibrarySchema {
 
+    /**
+     * Version of the schema this file follows, always 5 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    @JsonPropertyDescription("Version of the schema this file follows, always 5 for this schema")
+    private Integer schemaVersion = 5;
     /**
      *
      * (Required)
@@ -31,6 +40,26 @@ public class ComponentLibrarySchema {
 
     @JsonIgnore
     private Map<String, Object> additionalProperties = new LinkedHashMap<String, Object>();
+
+    /**
+     * Version of the schema this file follows, always 5 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    public Integer getSchemaVersion() {
+        return schemaVersion;
+    }
+
+    /**
+     * Version of the schema this file follows, always 5 for this schema
+     * (Required)
+     *
+     */
+    @JsonProperty("schemaVersion")
+    public void setSchemaVersion(Integer schemaVersion) {
+        this.schemaVersion = schemaVersion;
+    }
 
     /**
      *
@@ -69,6 +98,10 @@ public class ComponentLibrarySchema {
                 .append('@')
                 .append(Integer.toHexString(System.identityHashCode(this)))
                 .append('[');
+        sb.append("schemaVersion");
+        sb.append('=');
+        sb.append(((this.schemaVersion == null) ? "<null>" : this.schemaVersion));
+        sb.append(',');
         sb.append("componentLibrary");
         sb.append('=');
         sb.append(((this.componentLibrary == null) ? "<null>" : this.componentLibrary));
@@ -89,6 +122,7 @@ public class ComponentLibrarySchema {
     public int hashCode() {
         int result = 1;
         result = ((result * 31) + ((this.componentLibrary == null) ? 0 : this.componentLibrary.hashCode()));
+        result = ((result * 31) + ((this.schemaVersion == null) ? 0 : this.schemaVersion.hashCode()));
         result = ((result * 31) + ((this.additionalProperties == null) ? 0 : this.additionalProperties.hashCode()));
         return result;
     }
@@ -102,8 +136,11 @@ public class ComponentLibrarySchema {
             return false;
         }
         ComponentLibrarySchema rhs = ((ComponentLibrarySchema) other);
-        return (((this.componentLibrary == rhs.componentLibrary)
-                        || ((this.componentLibrary != null) && this.componentLibrary.equals(rhs.componentLibrary)))
+        return ((((this.componentLibrary == rhs.componentLibrary)
+                                || ((this.componentLibrary != null)
+                                        && this.componentLibrary.equals(rhs.componentLibrary)))
+                        && ((this.schemaVersion == rhs.schemaVersion)
+                                || ((this.schemaVersion != null) && this.schemaVersion.equals(rhs.schemaVersion))))
                 && ((this.additionalProperties == rhs.additionalProperties)
                         || ((this.additionalProperties != null)
                                 && this.additionalProperties.equals(rhs.additionalProperties))));

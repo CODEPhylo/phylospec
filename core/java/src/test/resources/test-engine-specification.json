@@ -2,6 +2,7 @@
     "engineVersion": "1.0.0",
     "installationInstructions": "Not a real engine.",
     "installationWebsite": "https://example.org",
+    "schemaVersion": 1,
     "dependsOn": [],
     "name": "testEngine",
     "generators": [

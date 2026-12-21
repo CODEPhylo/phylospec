@@ -132,6 +132,7 @@ public class ComponentResolverConstraintTest {
         String libraryJson = """
                 {
                   "$schema": "https://phylospec.org/schemas/component-library-schema-v6.json",
+                  "schemaVersion": 5,
                   "componentLibrary": {
                     "name": "Constraint Test Library",
                     "version": "1.0.0",

@@ -5,6 +5,7 @@
   "description": "Schema for validating engine specifications describing an inference engine's generators and installation metadata",
   "type": "object",
   "required": [
+    "schemaVersion",
     "name",
     "engineVersion",
     "dependsOn",
@@ -13,6 +14,12 @@
     "installationWebsite"
   ],
   "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "default": 1,
+      "description": "Version of the schema this file follows, always 1 for this schema"
+    },
     "name": {
       "type": "string",
       "description": "Name of the engine"
