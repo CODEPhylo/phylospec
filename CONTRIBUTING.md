@@ -73,8 +73,7 @@ When modifying schema files:
 - Validate schema files against the JSON Schema standard
 - Ensure backward compatibility when possible
 - Update version numbers according to semantic versioning
-- Update all affected examples and documentation, including [docs/types.md](docs/types.md),
-  [docs/distributions.md](docs/distributions.md) and [docs/functions.md](docs/functions.md)
+- Update all affected examples and documentation
 
 ## Versioning Policy
 
