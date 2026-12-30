@@ -47,6 +47,47 @@
         ]
       },
       {
+        "name": "exponentialPlateauPopulationFunction",
+        "namespace": "popfunc.functions.coalescent",
+        "description": "A population function of a population that grew exponentially until the transition age and has been constant since.",
+        "generatedType": "PopulationFunction",
+        "arguments": [
+          {
+            "name": "populationSize",
+            "description": "Present-day population size, constant since the transition age.",
+            "type": "PositiveReal",
+            "required": true
+          },
+          {
+            "name": "growthRate",
+            "description": "Exponential growth rate before the transition age.",
+            "type": "PositiveReal",
+            "required": true
+          },
+          {
+            "name": "transitionAge",
+            "description": "Age at which exponential growth ended and the population size became constant.",
+            "type": "NonNegativeReal",
+            "required": true
+          },
+          {
+            "name": "ancestralPopulationSize",
+            "description": "Optional ancestral population size.",
+            "type": "PositiveReal",
+            "required": false
+          }
+        ],
+        "constraints": [
+          {
+            "argument": "ancestralPopulationSize",
+            "property": "value",
+            "operator": "lessThan",
+            "otherArgument": "populationSize",
+            "otherProperty": "value"
+          }
+        ]
+      },
+      {
         "name": "gompertzF0PopulationFunction",
         "namespace": "popfunc.functions.coalescent",
         "description": "A Gompertz population function parameterized by its initial proportion of carrying capacity.",

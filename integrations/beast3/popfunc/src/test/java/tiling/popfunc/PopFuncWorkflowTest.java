@@ -206,7 +206,7 @@ public class PopFuncWorkflowTest {
 
         BEASTState state = tile(modelSelectionSource(alignment, 25), "popfunc-mcmc");
         TileLibrary.configureState(selectedLibraries(), state);
-        state.addFileLoggerSpec(new FileLoggerSpec<>(1, traceFile.toString(), null));
+        state.addFileLoggerSpec(new FileLoggerSpec<>(1, traceFile.toString(), null, null));
         state.addTreeLoggerSpec(new TreeLoggerSpec<>(1, treeFile.toString(), null));
 
         ModelIndicatorOperator indicatorOperator = state.operators.stream()
