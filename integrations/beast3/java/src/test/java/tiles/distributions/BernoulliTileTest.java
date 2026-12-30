@@ -8,7 +8,6 @@ import beast.base.inference.Operator;
 import beast.base.inference.State;
 import beast.base.inference.StateNode;
 import beast.base.spec.domain.Bool;
-import beast.base.spec.domain.Real;
 import beast.base.spec.domain.UnitInterval;
 import beast.base.spec.inference.distribution.Beta;
 import beast.base.spec.inference.operator.BitFlipOperator;
@@ -21,6 +20,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,8 +32,8 @@ import org.phylospec.lexer.Lexer;
 import org.phylospec.parser.Parser;
 import org.phylospec.tiling.EvaluateTiles;
 import org.phylospec.tiling.TileCatalog;
-import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.typeresolver.StochasticityResolver;
+import org.phylospec.typeresolver.TypeError;
 import org.phylospec.typeresolver.TypeResolver;
 import org.phylospec.typeresolver.VariableResolver;
 import runner.PhyloSpecRunner;
@@ -86,25 +86,36 @@ class BernoulliTileTest {
         }
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"Real", "NonNegativeReal", "PositiveReal", "Probability"})
-    void acceptsCoreRealAndNarrowerNamedProbabilityDomains(String type) throws Exception {
+    @Test
+    void acceptsANamedProbability() throws Exception {
         BEASTState graph =
-                build(type + " probability = 0.3\n" + "Boolean outcome ~ Bernoulli(p=probability) observed as true");
+                build("Probability probability = 0.3\nBoolean outcome ~ Bernoulli(p=probability) observed as true");
         BernoulliDistribution likelihood =
                 assertInstanceOf(BernoulliDistribution.class, graph.likelihoodDistributions.getFirst());
         assertEquals(0.3, likelihood.pInput.get().get(), 0.0);
         assertEquals(Math.log(0.3), likelihood.calculateLogP(), TOLERANCE);
     }
 
+    /**
+     * p must be a Probability (#195): a value that may lie outside [0, 1] is a type error, so a model
+     * such as a Uniform(-1, 2) prior on p, which the Bernoulli would silently truncate, cannot reach
+     * the engine. Invalid states that still arise in the engine are covered by
+     * BernoulliDistributionTest.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"-0.1", "1.1"})
-    void invalidInitialProbabilityFailsClearlyWithoutChangingTheCoreRealType(String probability) {
-        TileApplicationError error = assertThrows(
-                TileApplicationError.class,
-                () -> build("Real probability = " + probability + "\nBoolean outcome ~ Bernoulli(p=probability)"));
+    @ValueSource(
+            strings = {
+                "Real probability = 0.3\nBoolean outcome ~ Bernoulli(p=probability)",
+                "NonNegativeReal probability = 0.3\nBoolean outcome ~ Bernoulli(p=probability)",
+                "PositiveReal probability = 0.3\nBoolean outcome ~ Bernoulli(p=probability)",
+                "Boolean outcome ~ Bernoulli(p=-0.1)",
+                "Boolean outcome ~ Bernoulli(p=1.1)",
+                "Real probability ~ Uniform(lower=-1.0, upper=2.0)\nBoolean outcome ~ Bernoulli(p=probability)"
+            })
+    void probabilitiesThatMayLeaveTheUnitIntervalAreTypeErrors(String source) {
+        TypeError error = assertThrows(TypeError.class, () -> build(source));
         assertTrue(error.getMessage().contains("Bernoulli"), error.getMessage());
-        assertTrue(error.getMessage().contains("[0, 1]"), error.getMessage());
+        assertTrue(error.getMessage().contains("`p`"), error.getMessage());
     }
 
     @ParameterizedTest
@@ -173,52 +184,6 @@ class BernoulliTileTest {
             assertEquals(accept ? proposedPosterior : previousPosterior, posterior.getCurrentLogP(), TOLERANCE);
             assertEquals(sharedLogDensity(probability.get()), posterior.calculateLogP(), TOLERANCE);
         }
-    }
-
-    @ParameterizedTest
-    @ValueSource(doubles = {-0.2, 1.2})
-    void outOfRangeRealProbabilityIsRejectedWithoutClampingOrAbortingAndRestoresState(double invalid) throws Exception {
-        BEASTState graph = build("""
-                Real probability ~ Uniform(lower=-1.0, upper=2.0)
-                Boolean first ~ Bernoulli(p=probability) observed as true
-                Boolean second ~ Bernoulli(p=probability) observed as false
-                """);
-        RealScalarParam<?> probability = probability(graph);
-        assertSame(Real.INSTANCE, probability.getDomain());
-        assertEquals(-1.0, probability.getLower(), 0.0);
-        assertEquals(2.0, probability.getUpper(), 0.0);
-        Distribution prior = graph.priorDistributions.get(probability);
-        BernoulliDistribution first = observation(graph, true);
-        BernoulliDistribution second = observation(graph, false);
-        CompoundDistribution posterior = posterior(prior, first, second);
-        State state = state(graph, posterior);
-        double previousPosterior = state.robustlyCalcPosterior(posterior);
-        double previousProbability = probability.get();
-        double previousPrior = prior.getCurrentLogP();
-        double previousFirst = first.getCurrentLogP();
-        double previousSecond = second.getCurrentLogP();
-        assertTrue(Double.isFinite(previousPosterior));
-
-        state.store(1);
-        probability.set(invalid);
-        state.storeCalculationNodes();
-        state.checkCalculationNodesDirtiness();
-        assertEquals(invalid, probability.get(), 0.0);
-        assertEquals(-Math.log(3.0), prior.calculateLogP(), TOLERANCE);
-        // Evaluate both outcomes: a naive formula can give a positive logP for one of them.
-        assertEquals(Double.NEGATIVE_INFINITY, first.calculateLogP());
-        assertEquals(Double.NEGATIVE_INFINITY, second.calculateLogP());
-        assertEquals(Double.NEGATIVE_INFINITY, posterior.calculateLogP());
-        finishProposal(state, false);
-
-        assertEquals(previousProbability, probability.get(), 0.0);
-        assertEquals(previousPrior, prior.getCurrentLogP(), TOLERANCE);
-        assertEquals(previousFirst, first.getCurrentLogP(), TOLERANCE);
-        assertEquals(previousSecond, second.getCurrentLogP(), TOLERANCE);
-        assertEquals(previousPosterior, posterior.getCurrentLogP(), TOLERANCE);
-        assertEquals(previousPosterior, posterior.calculateLogP(), TOLERANCE);
-        assertEquals(-1.0, probability.getLower(), 0.0);
-        assertEquals(2.0, probability.getUpper(), 0.0);
     }
 
     @ParameterizedTest
