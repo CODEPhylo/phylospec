@@ -35,7 +35,7 @@ line in the script:
 
 ```sh
 phylospec check model.phylospec --adapter-path /path/to/phylospec-adapter --library popfunc
-phylospec run model.phylospec --adapter-path /path/to/phylospec-adapter --library popfunc --out results/run-01
+phylospec run model.phylospec --adapter-path /path/to/phylospec-adapter --library popfunc
 ```
 
 See [Use a local extension](beast3-cli.md#use-a-local-extension) in the CLI guide

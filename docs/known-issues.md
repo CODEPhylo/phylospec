@@ -7,9 +7,6 @@ branch. To report something that is not listed here, open a
 
 ## Both engines
 
-- **The `mcmc` block is going to change.** Its syntax is being revised in
-  [#155](https://github.com/CODEPhylo/phylospec/pull/155). Scripts that set the chain
-  length, the seed or the loggers will need to be updated once that is merged.
 - **`check` does not find every problem.** It checks the syntax, the types and
   whether the engine has a mapping for each part of the model. It does not build the
   native model, so some unsupported cases are only reported by `export` and `run`.
