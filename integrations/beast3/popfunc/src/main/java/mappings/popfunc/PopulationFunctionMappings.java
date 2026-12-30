@@ -39,7 +39,7 @@ public final class PopulationFunctionMappings {
     public static final class ConstantGrowth {}
 
     @GeneratorMapping(
-            component = "phylospec.functions.coalescent.expansionPopulationFunction",
+            component = "popfunc.functions.coalescent.exponentialPlateauPopulationFunction",
             implementation = popfunc.beast.evolution.populationmodel.ExpansionGrowth.class,
             output = PopulationFunction.class)
     @InputMapping(argument = "populationSize", input = "NCInput")

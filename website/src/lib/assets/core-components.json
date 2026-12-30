@@ -2416,7 +2416,7 @@
       "generatedType": "PopulationFunction",
       "name": "exponentialPopulationFunction",
       "namespace": "phylospec.functions.coalescent",
-      "description": "A population function of a exponentially growing population",
+      "description": "A population function of an exponentially growing population. With an ancestral population size, this is the curve that GENIE and BEAST X call 'expansion'",
       "arguments": [
         {
           "name": "populationSize",
@@ -2463,45 +2463,6 @@
           "required": true
         }
       ]
-    },
-    {
-      "generatedType": "PopulationFunction",
-      "name": "expansionPopulationFunction",
-      "namespace": "phylospec.functions.coalescent",
-      "description": "A population function with constant recent size followed by exponential expansion",
-      "arguments": [
-        {
-          "name": "populationSize",
-          "description": "Present-day population size",
-          "type": "PositiveReal",
-          "required": true
-        },
-        {
-          "name": "growthRate",
-          "description": "Exponential growth rate",
-          "type": "PositiveReal",
-          "required": true
-        },
-        {
-          "name": "transitionAge",
-          "description": "Age at which exponential growth begins",
-          "type": "NonNegativeReal",
-          "required": true
-        },
-        {
-          "name": "ancestralPopulationSize",
-          "description": "Optional ancestral population size",
-          "type": "PositiveReal",
-          "required": false
-        }
-      ],
-      "constraints": [{
-        "argument": "ancestralPopulationSize",
-        "otherProperty": "value",
-        "property": "value",
-        "otherArgument": "populationSize",
-        "operator": "lessThan"
-      }]
     },
     {
       "generatedType": "PopulationFunction",

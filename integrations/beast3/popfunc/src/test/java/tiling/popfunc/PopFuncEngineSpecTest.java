@@ -142,17 +142,18 @@ public class PopFuncEngineSpecTest {
                 .allMatch(Argument__1::getRequired));
         assertFalse(exponential.getArguments().get(2).getRequired());
 
-        Generator__1 expansion =
-                findGenerator(specification, "expansionPopulationFunction");
+        Generator__1 plateau =
+                findGenerator(specification, "exponentialPlateauPopulationFunction");
+        assertEquals("popfunc.functions.coalescent", plateau.getNamespace());
         assertEquals(
                 List.of("populationSize", "growthRate", "transitionAge", "ancestralPopulationSize"),
-                expansion.getArguments().stream().map(Argument__1::getName).toList());
-        assertTrue(expansion.getArguments().subList(0, 3).stream()
+                plateau.getArguments().stream().map(Argument__1::getName).toList());
+        assertTrue(plateau.getArguments().subList(0, 3).stream()
                 .allMatch(Argument__1::getRequired));
-        assertFalse(expansion.getArguments().get(3).getRequired());
+        assertFalse(plateau.getArguments().get(3).getRequired());
 
-        Generator expansionComponent = resolver.resolveGenerator(
-                        "phylospec.functions.coalescent.expansionPopulationFunction")
+        Generator plateauComponent = resolver.resolveGenerator(
+                        "popfunc.functions.coalescent.exponentialPlateauPopulationFunction")
                 .getFirst();
         assertEquals(
                 List.of(
@@ -160,10 +161,10 @@ public class PopFuncEngineSpecTest {
                         "phylospec.types.PositiveReal",
                         "phylospec.types.NonNegativeReal",
                         "phylospec.types.PositiveReal"),
-                expansionComponent.getArguments().stream().map(Argument::getType).toList());
-        assertEquals(1, expansionComponent.getConstraints().size());
+                plateauComponent.getArguments().stream().map(Argument::getType).toList());
+        assertEquals(1, plateauComponent.getConstraints().size());
         assertConstraint(
-                expansionComponent.getConstraints().getFirst(),
+                plateauComponent.getConstraints().getFirst(),
                 "ancestralPopulationSize",
                 "value",
                 Constraint.Operator.LESS_THAN,

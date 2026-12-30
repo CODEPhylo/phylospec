@@ -31,7 +31,9 @@ public class ExpansionGrowthEndToEndTest {
     @Test
     public void buildsExpansionModelFromPhyloSpec() throws IOException {
         String source = """
-                PopulationFunction population = expansionPopulationFunction(
+                use popfunc.functions.coalescent
+
+                PopulationFunction population = exponentialPlateauPopulationFunction(
                     populationSize=1000.0,
                     growthRate=0.25,
                     transitionAge=5.0,
@@ -51,7 +53,9 @@ public class ExpansionGrowthEndToEndTest {
     @Test
     public void buildsExpansionModelWithoutOptionalAncestralSize() throws IOException {
         String source = """
-                PopulationFunction population = expansionPopulationFunction(
+                use popfunc.functions.coalescent
+
+                PopulationFunction population = exponentialPlateauPopulationFunction(
                     populationSize=1000.0,
                     growthRate=0.25,
                     transitionAge=5.0
@@ -67,7 +71,9 @@ public class ExpansionGrowthEndToEndTest {
     @Test
     public void warnsWhenAncestralSizeIsNotSmallerThanPresentSize() throws IOException {
         String source = """
-                PopulationFunction population = expansionPopulationFunction(
+                use popfunc.functions.coalescent
+
+                PopulationFunction population = exponentialPlateauPopulationFunction(
                     populationSize=1000.0,
                     growthRate=0.25,
                     transitionAge=5.0,
@@ -76,8 +82,7 @@ public class ExpansionGrowthEndToEndTest {
                 """;
 
         List<Stmt> statements = parse(source);
-        TypeResolver typeResolver =
-                new TypeResolver(new ComponentResolver(ComponentResolver.loadCoreComponentLibraries()));
+        TypeResolver typeResolver = new TypeResolver(popFuncComponents());
         List<Error> warnings = new ArrayList<>();
         typeResolver.registerEventListener(new ErrorEventListener() {
             @Override
@@ -100,8 +105,7 @@ public class ExpansionGrowthEndToEndTest {
     private static ExpansionGrowth build(String source, String runName) throws IOException {
         List<Stmt> statements = parse(source);
 
-        TypeResolver typeResolver =
-                new TypeResolver(new ComponentResolver(ComponentResolver.loadCoreComponentLibraries()));
+        TypeResolver typeResolver = new TypeResolver(popFuncComponents());
         typeResolver.visitStatements(statements);
 
         VariableResolver variableResolver = new VariableResolver(statements);
@@ -126,5 +130,11 @@ public class ExpansionGrowthEndToEndTest {
         List<Stmt> statements = new Parser(new Lexer(source).scanTokens()).parse();
         statements = new RemoveGroupings().transform(statements);
         return new EvaluateLiterals().transform(statements);
+    }
+
+    private static ComponentResolver popFuncComponents() throws IOException {
+        List<TileLibrary<BEASTState>> libraries =
+                TileLibrary.select(BEASTState.class, List.of("popfunc", "beast2"));
+        return new ComponentResolver(TileLibrary.loadComponentLibraries(libraries));
     }
 }
