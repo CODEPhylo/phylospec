@@ -1,6 +1,6 @@
 package tiles.distributions;
 
-import beast.base.spec.domain.Real;
+import beast.base.spec.domain.UnitInterval;
 import beast.base.spec.inference.operator.BitFlipOperator;
 import beast.base.spec.inference.parameter.BoolScalarParam;
 import beast.base.spec.type.RealScalar;
@@ -17,7 +17,7 @@ import tiling.BoundDistribution;
 public class BernoulliTile
         extends GeneratorTile<BoundDistribution<BoolScalarParam, BernoulliDistribution>, BEASTState> {
 
-    GeneratorTileInput<RealScalar<? extends Real>, BEASTState> pInput = new GeneratorTileInput<>("p");
+    GeneratorTileInput<RealScalar<? extends UnitInterval>, BEASTState> pInput = new GeneratorTileInput<>("p");
 
     @Override
     public String getPhyloSpecGeneratorName() {
@@ -32,7 +32,7 @@ public class BernoulliTile
     @Override
     public BoundDistribution<BoolScalarParam, BernoulliDistribution> applyTile(
             BEASTState state, IdentityHashMap<Expr.Variable, Integer> indexVariables) {
-        RealScalar<? extends Real> probability = pInput.apply(state, indexVariables);
+        RealScalar<? extends UnitInterval> probability = pInput.apply(state, indexVariables);
         BernoulliDistribution distribution = new BernoulliDistribution();
         state.setInput(distribution, distribution.pInput, probability);
 

@@ -37,8 +37,9 @@ public final class BernoulliDistribution extends ScalarDistribution<BoolScalar, 
     @Override
     protected double calcLogP(Boolean value) {
         double probability = pInput.get().get();
-        // Core declares p as Real. Reject an out-of-range MCMC proposal with
-        // zero probability rather than throwing and aborting the chain.
+        // Core declares p as Probability, so a model cannot ask for a value outside [0, 1].
+        // If such a state still arises in the engine, give it zero probability rather than
+        // throwing and aborting the chain.
         if (!isProbability(probability)) {
             return Double.NEGATIVE_INFINITY;
         }

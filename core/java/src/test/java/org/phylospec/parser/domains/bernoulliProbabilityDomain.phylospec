@@ -1,0 +1,31 @@
+// Bernoulli takes a probability
+
+Boolean coin ~ Bernoulli(p=0.3)
+Boolean never ~ Bernoulli(p=0)
+Boolean always ~ Bernoulli(p=1)
+Probability q ~ Beta(alpha=2.0, beta=2.0)
+Boolean outcome ~ Bernoulli(p=q)
+
+// invalid: a value outside [0, 1], or a real of unknown range
+Boolean belowZero ~ Bernoulli(p=-0.1)
+Boolean aboveOne ~ Bernoulli(p=1.1)
+Real r ~ Uniform(lower=-1.0, upper=2.0)
+Boolean anyOutcome ~ Bernoulli(p=r)
+
+// EXPECT AST
+// (DR Boolean coin (CA Bernoulli (AA p 0.3)))
+// (DR Boolean never (CA Bernoulli (AA p 0)))
+// (DR Boolean always (CA Bernoulli (AA p 1)))
+// (DR Probability q (CA Beta (AA alpha 2.0) (AA beta 2.0)))
+// (DR Boolean outcome (CA Bernoulli (AA p q)))
+// (DR Boolean belowZero (CA Bernoulli (AA p (- 0.1))))
+// (DR Boolean aboveOne (CA Bernoulli (AA p 1.1)))
+// (DR Real r (CA Uniform (AA lower (- 1.0)) (AA upper 2.0)))
+// (DR Boolean anyOutcome (CA Bernoulli (AA p r)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `Bernoulli` and argument `p`. You need to use a value of type 'Probability'.
+// Wrong argument type for function `Bernoulli` and argument `p`. You need to use a value of type 'Probability'.
+// Wrong argument type for function `Bernoulli` and argument `p`. You need to use a value of type 'Probability'.
+// EXPECT TYPE_ERRORS

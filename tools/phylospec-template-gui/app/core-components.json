@@ -1380,7 +1380,7 @@
       "arguments": [{
         "name": "p",
         "description": "Probability of success",
-        "type": "Real",
+        "type": "Probability",
         "required": true
       }]
     },
