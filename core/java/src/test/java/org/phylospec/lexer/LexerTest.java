@@ -377,6 +377,22 @@ public class LexerTest {
     }
 
     @Test
+    public void testCommentsAreReportedSeparately() {
+        String source = "// first\r\nReal x = 10 // second  \n  //third";
+
+        Lexer lexer = new Lexer(source);
+        List<Token> tokens = lexer.scanTokens();
+
+        assertTrue(tokens.stream().noneMatch(token -> token.type == TokenType.COMMENT));
+        assertEquals(
+                List.of(
+                        new Token(TokenType.COMMENT, "// first", " first", 1, 0, 8),
+                        new Token(TokenType.COMMENT, "// second", " second", 2, 12, 21),
+                        new Token(TokenType.COMMENT, "//third", "third", 3, 2, 9)),
+                lexer.getComments());
+    }
+
+    @Test
     public void testStringLiterals() {
         String source = "\"Hallo this is a string\"\n\"This is a\nmultiline\r\nstring\"";
 
@@ -392,9 +408,9 @@ public class LexerTest {
                         TokenType.STRING_END,
                         "\"This is a\nmultiline\r\nstring\"",
                         "This is a\nmultiline\r\nstring",
-                        new Range(2, 4, 0, 8)),
+                        new Range(2, 4, 0, 7)),
                 tokens.get(2));
-        assertEquals(new Token(TokenType.EOF, "", null, 4, 8, 8), tokens.get(3));
+        assertEquals(new Token(TokenType.EOF, "", null, 4, 7, 7), tokens.get(3));
 
         assertEquals(tokens.size(), 4);
     }

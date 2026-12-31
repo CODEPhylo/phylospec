@@ -1,6 +1,6 @@
 # PhyloSpec VS Code Extension
 
-This VS Code extension provides syntax highlighting, error checking, auto-completion, and useful hover hints when writing PhyloSpec models.
+This VS Code extension provides syntax highlighting, error checking, auto-completion, formatting (*Format Document*), and useful hover hints when writing PhyloSpec models.
 
 This extension works for all `.phylospec` files.
 

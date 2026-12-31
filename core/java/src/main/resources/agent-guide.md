@@ -8,6 +8,7 @@
 2. Write the model to a `.phylospec` file.
 3. Run `validate --json model.phylospec` and fix the reported errors, starting with the first one. Repeat until `valid` is `true`. Pass `-` instead of a file to read the model from stdin.
 4. If the model will be run in a specific engine, add `--engine beast2` or `--engine beastX`. Warnings then show what this engine does not support.
+5. Run `format model.phylospec` to print the model in the canonical layout. The file itself is not changed, so write the output back, for example with `format model.phylospec > model.tmp && mv model.tmp model.phylospec`. Formatting keeps the comments and does not change the meaning of the model.
 
 All commands exit with 0 on success, 1 if the model has errors or a component does not exist, and 2 if the command is used incorrectly.
 

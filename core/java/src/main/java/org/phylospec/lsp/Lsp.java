@@ -16,7 +16,7 @@ import org.eclipse.lsp4j.services.WorkspaceService;
 /**
  * This is an LSP for PhyloSpec. It can be started on a port by calling {@code LSP.startServer(...)}.
  * The LSP supports diagnosing parsing and type errors, warning about calls the engines the user
- * picked cannot run, hover information, and basic auto-completion.
+ * picked cannot run, hover information, basic auto-completion, and formatting.
  */
 public class Lsp implements org.eclipse.lsp4j.services.LanguageServer {
 
@@ -50,6 +50,7 @@ public class Lsp implements org.eclipse.lsp4j.services.LanguageServer {
         res.getCapabilities().setCompletionProvider(new CompletionOptions());
         res.getCapabilities().setHoverProvider(Boolean.TRUE);
         res.getCapabilities().setTextDocumentSync(TextDocumentSyncKind.Full);
+        res.getCapabilities().setDocumentFormattingProvider(Boolean.TRUE);
         res.getCapabilities().setDiagnosticProvider(new DiagnosticRegistrationOptions(false, false));
         res.getCapabilities().setExecuteCommandProvider(new ExecuteCommandOptions(PhyloSpecWorkspaceService.COMMANDS));
 

@@ -27,6 +27,7 @@ public class Lexer {
     private final String source;
 
     private final List<Token> tokens = new ArrayList<>();
+    private final List<Token> comments = new ArrayList<>();
 
     private int start = 0;
     private int current = 0;
@@ -72,6 +73,15 @@ public class Lexer {
 
         addToken(TokenType.EOF);
         return tokens;
+    }
+
+    /**
+     * Returns the comments found by {@code scanTokens()}. Comments are not part of the
+     * token list, as they are irrelevant to the parser. They are kept separately for
+     * tools like the formatter which need to preserve them.
+     */
+    public List<Token> getComments() {
+        return this.comments;
     }
 
     private void scanToken() {
@@ -221,9 +231,11 @@ public class Lexer {
         while (peek() != '"' && !isAtEnd()) {
             // handle multiline strings
 
+            // the line break itself is consumed below, the next line starts after it
+
             if (peek() == '\n') {
                 currentLine++;
-                currentLineStart = current;
+                currentLineStart = current + 1;
             }
             if (peek() == '\r') {
                 // we also consider "\r\n" as one new line, as it is done on Windows
@@ -231,7 +243,7 @@ public class Lexer {
                     advance();
                 }
                 currentLine++;
-                currentLineStart = current;
+                currentLineStart = current + 1;
             }
 
             // handle string interpolation
@@ -441,6 +453,11 @@ public class Lexer {
     private void comment() {
         // this is a comment, it goes until the end of the line
         while (peek() != '\n' && !isAtEnd()) advance();
+
+        String text = this.source.substring(this.start, this.current).stripTrailing();
+        int column = this.start - this.startLineStart;
+        Range range = new Range(this.startLine, column, column + text.length());
+        this.comments.add(new Token(TokenType.COMMENT, text, text.substring(2), range));
     }
 
     /* general helper methods */
