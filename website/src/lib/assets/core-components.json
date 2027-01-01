@@ -1990,9 +1990,9 @@
         },
         {
           "name": "rootValues",
-          "description": "Trait values across sites",
+          "description": "Trait values at the root, one per site; for a root that is not known, draw them from a distribution",
           "type": "Vector<Real>",
-          "required": false
+          "required": true
         }
       ],
       "constraints": [

@@ -1,0 +1,24 @@
+// Brownian motion gives no law of the root, so PhyloBM takes the trait values at the root
+
+Tree tree = fromNewick("((a:1.0,b:1.0):0.5,c:1.5);")
+
+Alignment<Real> fixedRoot ~ PhyloBM(tree=tree, branchRates=[1.0, 1.0, 1.0, 1.0], siteRates=[1.0], rootValues=[0.0])
+
+// a root that is not known is drawn
+Vector<Real> root ~ IID(base=Normal(mean=0.0, sd=10.0), num=1)
+Alignment<Real> drawnRoot ~ PhyloBM(tree=tree, branchRates=[1.0, 1.0, 1.0, 1.0], siteRates=[1.0], rootValues=root)
+
+// invalid: no root values
+Alignment<Real> noRoot ~ PhyloBM(tree=tree, branchRates=[1.0, 1.0, 1.0, 1.0], siteRates=[1.0])
+
+// EXPECT AST
+// (AS Tree tree (CA fromNewick (AA null "((a:1.0,b:1.0):0.5,c:1.5);")))
+// (DR Alignment<Real> fixedRoot (CA PhyloBM (AA tree tree) (AA branchRates (AR 1.0 1.0 1.0 1.0)) (AA siteRates (AR 1.0)) (AA rootValues (AR 0.0))))
+// (DR Vector<Real> root (CA IID (AA base (CA Normal (AA mean 0.0) (AA sd 10.0))) (AA num 1)))
+// (DR Alignment<Real> drawnRoot (CA PhyloBM (AA tree tree) (AA branchRates (AR 1.0 1.0 1.0 1.0)) (AA siteRates (AR 1.0)) (AA rootValues root)))
+// (DR Alignment<Real> noRoot (CA PhyloBM (AA tree tree) (AA branchRates (AR 1.0 1.0 1.0 1.0)) (AA siteRates (AR 1.0))))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Function `PhyloBM` takes the required argument `rootValues`.
+// EXPECT TYPE_ERRORS
