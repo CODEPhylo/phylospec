@@ -117,6 +117,43 @@ class BeastXAccessorCoverageTest {
         assertTipHeights("from XML", findModel(mcmc.getLikelihood().getModel(), TreeModel.class), expected);
     }
 
+    /**
+     * The taxa of a tree have the ages of its tips: A is the youngest, and B and C are 0.5 older.
+     * Tips of one age stay undated, although their heights are sums of different branch lengths.
+     */
+    @Test
+    void theTaxaOfATreeGiveTheTipHeights() throws Exception {
+        String source = """
+                Tree source = fromNewick(newickString="((A:1.0,B:0.5):0.5,C:1.0);")
+                Taxa taxa = taxa(tree=source)
+                Tree tree ~ Coalescent(populationSize=1.0, taxa=taxa)
+                """;
+        Map<String, Double> expected = Map.of("A", 0.0, "B", 0.5, "C", 0.5);
+
+        TreeModel tree = new PhyloSpecRunner(source).buildState("accessors").treeModelsByPhyloSpecName.get("tree");
+        assertTipHeights("in memory", tree, expected);
+
+        MCMC mcmc = xmlMcmc("treeTaxa", source + """
+
+                mcmc {
+                    Sampler sampler = mcmc(chainLength=1)
+                    Logger treeLogger = treeLogger(logEvery=1, file="%s", tree=tree)
+                }
+                """.formatted(XmlTestSupport.unixPath(XmlTestSupport.treeLogPath("accessors-treeTaxa"))));
+        assertTipHeights("from XML", findModel(mcmc.getLikelihood().getModel(), TreeModel.class), expected);
+
+        assertEquals(0.5, ((RealScalar<?>) lastValue("""
+                Tree source = fromNewick(newickString="((A:1.0,B:0.5):0.5,C:1.0);")
+                Real a = age(taxon=taxa(tree=source)[2])
+                """)).get(), TOLERANCE);
+
+        Taxa sameAge = (Taxa) lastValue("Tree tree = fromNewick(newickString=\"((A:0.1,B:0.1):0.2,C:0.3);\")\n"
+                + "Taxa taxa = taxa(tree=tree)\n");
+        for (int i = 0; i < sameAge.getTaxonCount(); i++) {
+            assertEquals(null, sameAge.getTaxon(i).getDate(), sameAge.getTaxonId(i));
+        }
+    }
+
     @Test
     void aListOfTaxaWithARepeatedNameIsRejected() {
         Exception error = assertThrows(Exception.class, () -> new PhyloSpecRunner("""
