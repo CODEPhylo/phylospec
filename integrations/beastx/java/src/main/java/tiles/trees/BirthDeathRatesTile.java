@@ -27,10 +27,11 @@ import java.util.List;
  * BirthDeath(birthRate, deathRate). BEAST X's model takes the diversification rate and the turnover,
  * so they are derived from the two rates and follow them when they are sampled.
  *
- * <p>As in BEAST 3, birthRate must be greater than deathRate: the model is not defined for the other
- * rates. Fixed rates with birthRate &lt;= deathRate fail explicitly, and a sampled rate whose
- * starting value violates it is moved into the defined region; a proposal that reaches it during MCMC
- * makes the density NaN, which BEAST X reports as a numerical error and rejects.</p>
+ * <p>birthRate must be greater than deathRate: BEAST X's model takes the difference of the rates, which
+ * must be positive, and has no density for the other rates, where the birth-death model is defined
+ * too. Fixed rates with birthRate &lt;= deathRate fail explicitly, and a sampled rate whose starting
+ * value violates it is moved into the supported region; a proposal that reaches it during MCMC makes
+ * the density NaN, which BEAST X reports as a numerical error and rejects.</p>
  */
 public class BirthDeathRatesTile extends GeneratorTile<
         BoundDistribution<TreeModel, SpeciationLikelihood>,
@@ -79,7 +80,7 @@ public class BirthDeathRatesTile extends GeneratorTile<
                 this.taxaInput.apply(beastState, indexVariables);
 
         // Sampled parameters all start at the same value, which would put a start at birthRate = deathRate.
-        // A starting value is not part of the model, so move a sampled rate into the defined region.
+        // A starting value is not part of the model, so move a sampled rate into the supported region.
         if (!(birthRate.getParameterValue(0) > deathRate.getParameterValue(0))) {
             if (beastState.stateNodes.containsKey(deathRate)) {
                 deathRate.setParameterValue(0, birthRate.getParameterValue(0) / 2.0);
@@ -93,7 +94,7 @@ public class BirthDeathRatesTile extends GeneratorTile<
                     this.getRootNode(),
                     "BirthDeath(birthRate, deathRate) needs birthRate > deathRate, but starts at birthRate="
                             + birthRate.getParameterValue(0) + " and deathRate=" + deathRate.getParameterValue(0) + ".",
-                    "The model is not defined otherwise (as in BEAST 3). Use rates or priors whose starting values have birthRate > deathRate.",
+                    "BEAST X has no birth-death density for birthRate <= deathRate: its model takes the difference of the rates, which must be positive. Use rates or priors whose starting values have birthRate > deathRate.",
                     List.of("Tree tree ~ BirthDeath(birthRate=2.0, deathRate=1.0, taxa=taxa)")
             );
         }

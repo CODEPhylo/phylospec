@@ -47,10 +47,26 @@ public class CoalescentPopulationFunctionTile extends GeneratorTile<
         StartingTreeSpec startingTreeSpec =
                 startingTreeSpec(populationSize, taxa);
 
+        dr.evolution.tree.Tree startingTree;
+
+        try {
+            startingTree =
+                    startingTree(startingTreeSpec, taxa, populationSize);
+        } catch (RuntimeException simulationFailed) {
+            // The simulator gives up where the coalescent seldom completes, as under a population
+            // that declines fast towards the present. The starting tree is not part of the model,
+            // so start from the balanced tree, as the other tree tiles do.
+            startingTreeSpec =
+                    StartingTreeSpec.fixedNewick();
+
+            startingTree =
+                    startingTree(startingTreeSpec, taxa, populationSize);
+        }
+
         DefaultTreeModel defaultTreeModel =
                 new DefaultTreeModel(
                         "tree",
-                        startingTree(startingTreeSpec, taxa, populationSize)
+                        startingTree
                 );
 
         TreeIntervals intervals =

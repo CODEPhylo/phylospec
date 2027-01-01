@@ -129,6 +129,21 @@ public class BeastXTreePriorCoverageTest {
         assertTrue(error.getMessage().contains("logisticPopulationFunction"), error.getMessage());
     }
 
+    /**
+     * The starting tree of a coalescent is drawn from the coalescent, and the simulator of BEAST X
+     * gives up where the coalescent seldom completes, as under a population that declines fast
+     * towards the present. The starting tree is not part of the model: the model is built on a
+     * balanced tree, in memory and for XML, and has the density of the coalescent formula.
+     */
+    @Test
+    public void coalescentUnderAFastDeclineStartsFromABalancedTree() throws Exception {
+        String prefix = "PopulationFunction f = exponentialPopulationFunction(populationSize=2.0, growthRate=-30.0)\n";
+        String prior = "Coalescent(populationSize=f, taxa=taxa)";
+
+        assertCoalescent("fast decline", inMemory(prefix, prior), t -> 2.0 * Math.exp(30.0 * t));
+        assertCoalescent("fast decline", fromXml("fast decline", prefix, prior), t -> 2.0 * Math.exp(30.0 * t));
+    }
+
     // Bayesian skyline
 
     /**
