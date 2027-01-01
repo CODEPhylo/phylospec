@@ -169,4 +169,20 @@ public class Utils {
         }
         return prev[b.length()];
     }
+
+    /// The order of names that does not depend on a locale or on how a string is stored: by Unicode
+    /// code point, one code point after another, a name before the names it is a prefix of. It is
+    /// the order of the taxa where an order of them is needed and none is given.
+    public static final Comparator<String> NAME_ORDER = (a, b) -> {
+        int i = 0;
+        int j = 0;
+        while (i < a.length() && j < b.length()) {
+            int x = a.codePointAt(i);
+            int y = b.codePointAt(j);
+            if (x != y) return Integer.compare(x, y);
+            i += Character.charCount(x);
+            j += Character.charCount(y);
+        }
+        return Integer.compare(a.length() - i, b.length() - j);
+    };
 }

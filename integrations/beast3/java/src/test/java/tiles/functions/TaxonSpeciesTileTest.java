@@ -281,6 +281,76 @@ class TaxonSpeciesTileTest {
         assertTrue(Files.size(run.resolve("output/species.state.xml")) > 0);
     }
 
+    @Test
+    void theSpeciesOfTaxaAreOrderedByNameAtTheYoungestAgeOfTheirTaxa() throws Exception {
+        Built built = build("""
+                Taxa samples = [taxon(name="z1", species="b", age=2.0),
+                                taxon(name="a1", species="b", age=1.0),
+                                taxon(name="m1", species="a"),
+                                taxon(name="m2", species="B", age=3.0)]
+                Taxa populations = species(taxa=samples)
+                """);
+        List<?> populations = assertInstanceOf(List.class, value(built, "populations"));
+        // by code point: an upper case letter is before every lower case one
+        assertEquals(
+                List.of(new TaxonValue("B", null, 3.0), new TaxonValue("a", null, 0.0), new TaxonValue("b", null, 1.0)),
+                populations);
+    }
+
+    @Test
+    void theSpeciesOfTaxaNeedASpeciesForEveryTaxon() {
+        assertThrows(TileApplicationError.class, () -> build("""
+                Taxa samples = [taxon(name="a1", species="a"), taxon(name="b1")]
+                Taxa populations = species(taxa=samples)
+                """));
+    }
+
+    @Test
+    void theTaxaOfSeveralAlignmentsAreEachTaxonOnceOrderedByName() throws Exception {
+        String first = writeInput("fromFasta", List.of("b_spB", "a_spA", "c_spB"));
+        String second = writeInput("fromNexus", List.of("c_spB", "d_spC", "a_spA"));
+        Built built = build("""
+                Alignment gene1 = fromFasta(file="%s", speciesName=parse(delimiter="_", part=2))
+                Alignment gene2 = fromNexus(file="%s", speciesName=parse(delimiter="_", part=2))
+                Taxa samples = taxa(alignments=[gene1, gene2])
+                Taxa populations = species(taxa(alignments=[gene1, gene2]))
+                Tree speciesTree ~ Yule(birthRate=1.0, taxa=populations)
+                """.formatted(first, second));
+        List<?> samples = assertInstanceOf(List.class, value(built, "samples"));
+        assertEquals(
+                List.of(
+                        new TaxonValue("a_spA", "spA", 0.0),
+                        new TaxonValue("b_spB", "spB", 0.0),
+                        new TaxonValue("c_spB", "spB", 0.0),
+                        new TaxonValue("d_spC", "spC", 0.0)),
+                samples);
+        // the species tree is on the species of the taxa of both alignments
+        Tree speciesTree = built.graph().stateNodes.keySet().stream()
+                .filter(Tree.class::isInstance)
+                .map(Tree.class::cast)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(
+                List.of("spA", "spB", "spC"),
+                speciesTree.getExternalNodes().stream()
+                        .map(Node::getID)
+                        .sorted()
+                        .toList());
+    }
+
+    @Test
+    void aTaxonOfTwoAlignmentsHasOneSpecies() throws Exception {
+        String first = writeInput("fromFasta", List.of("b_spB", "a_spA", "c_spB"));
+        String second = writeInput("fromNexus", List.of("c_spB", "d_spC", "a_spA"));
+        TileApplicationError error =
+                assertThrows(TileApplicationError.class, () -> build("""
+                Alignment gene1 = fromFasta(file="%s", speciesName=parse(delimiter="_", part=2))
+                Alignment gene2 = fromNexus(file="%s", speciesName=parse(delimiter="_", part=1))
+                Taxa samples = taxa(alignments=[gene1, gene2])
+                """.formatted(first, second)));
+        assertTrue(error.getMessage().contains("differs between alignments"), error.getMessage());
+    }
+
     private String writeInput(String reader, List<String> names) throws Exception {
         boolean fasta = reader.equals("fromFasta");
         String file = fasta ? "input.fa" : "input.nex";

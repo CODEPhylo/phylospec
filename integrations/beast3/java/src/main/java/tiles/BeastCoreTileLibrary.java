@@ -100,11 +100,13 @@ public class BeastCoreTileLibrary extends TileLibrary<BEASTState> {
         tiles.add(new SumIntVectorTile.Scalars());
 
         tiles.add(new AlignmentTaxaTile());
+        tiles.add(new AlignmentsTaxaTile());
         tiles.add(new TreeTaxaTile());
         tiles.add(new TaxonTile());
         tiles.add(new TaxonNameTile());
         tiles.add(new TaxonAgeTile());
         tiles.add(new TaxonSpeciesTile());
+        tiles.add(new TaxaSpeciesTile());
         tiles.add(new RootAgeTile());
         tiles.add(new MrcaTile());
         tiles.add(new TipAgeTile());

@@ -930,6 +930,34 @@
       }]
     },
     {
+      "generatedType": "Taxa",
+      "name": "taxa",
+      "namespace": "phylospec.functions.accessor",
+      "description": "The taxa of several alignments together, each taxon once, ordered by name",
+      "arguments": [
+        {
+          "name": "alignments",
+          "description": "Input alignments; a taxon that is in more than one has the same species and the same age in each",
+          "type": "Vector<Alignment>",
+          "required": true
+        }
+      ]
+    },
+    {
+      "generatedType": "Taxa",
+      "name": "species",
+      "namespace": "phylospec.functions.accessor",
+      "description": "The species of a set of taxa, as taxa: one for each species name, ordered by name, at the youngest age of its taxa",
+      "arguments": [
+        {
+          "name": "taxa",
+          "description": "Input taxa, each with a species name",
+          "type": "Taxa",
+          "required": true
+        }
+      ]
+    },
+    {
       "generatedType": "Distribution<Vector<T; num=num.value>>",
       "name": "IID",
       "namespace": "phylospec.distributions",

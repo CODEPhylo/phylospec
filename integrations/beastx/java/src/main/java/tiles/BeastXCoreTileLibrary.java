@@ -55,6 +55,7 @@ import tiles.errors.VectorBranchRatesErrorTile;
 import tiles.errors.VectorSiteRatesErrorTile;
 
 import tiles.functions.AlignmentTaxaTile;
+import tiles.functions.AlignmentsTaxaTile;
 import tiles.functions.RepeatSimplexTile;
 import tiles.functions.RepeatRealTile;
 import tiles.functions.RepeatIntTile;
@@ -75,6 +76,7 @@ import tiles.functions.TaxonTile;
 import tiles.functions.AgeTaxonTile;
 import tiles.functions.TaxonNameTile;
 import tiles.functions.TaxonSpeciesTile;
+import tiles.functions.TaxaSpeciesTile;
 import tiles.functions.AgeNodeTreeTile;
 import tiles.functions.MRCATile;
 import tiles.functions.TreeTaxaTile;
@@ -231,9 +233,11 @@ public class BeastXCoreTileLibrary extends TileLibrary<BeastXState> {
         tiles.add(new AgeTaxonTile());
         tiles.add(new TaxonNameTile());
         tiles.add(new TaxonSpeciesTile());
+        tiles.add(new TaxaSpeciesTile());
         tiles.add(new AgeNodeTreeTile());
         tiles.add(new MRCATile());
         tiles.add(new AlignmentTaxaTile());
+        tiles.add(new AlignmentsTaxaTile());
         tiles.add(new TreeTaxaTile());
         tiles.add(new SumRealVectorTile());
         tiles.add(new SumIntVectorTile());
