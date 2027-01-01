@@ -38,7 +38,7 @@ public class PhyloBMTile extends GeneratorTile<
             new GeneratorTileInput<>("siteRates");
 
     GeneratorTileInput<RealVector<? extends Real>, BeastXState> rootValuesInput =
-            new GeneratorTileInput<>("rootValues", false);
+            new GeneratorTileInput<>("rootValues");
 
     @Override
     public UnboundDistribution<Alignment> applyTile(
@@ -59,17 +59,13 @@ public class PhyloBMTile extends GeneratorTile<
 
         requireSingleTrait(siteRates, "siteRates");
 
-        if (rootValues != null) {
-            requireSingleTrait(rootValues, "rootValues");
-        }
+        requireSingleTrait(rootValues, "rootValues");
 
         Parameter siteRatesParameter =
                 toParameter(siteRates);
 
         Parameter rootValuesParameter =
-                rootValues == null
-                        ? null
-                        : toParameter(rootValues);
+                toParameter(rootValues);
 
         return new UnboundDistribution<>((observedTraits, id) -> {
             BeastXBMTraitLikelihoodSpec likelihood =

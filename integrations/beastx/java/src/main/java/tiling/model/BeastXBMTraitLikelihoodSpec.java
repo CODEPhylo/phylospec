@@ -11,6 +11,7 @@ import dr.inference.model.Parameter;
 import dr.inference.model.Variable;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -47,7 +48,8 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
         this.treeModel = treeModel;
         this.branchRateModel = branchRateModel;
         this.siteRates = siteRates;
-        this.rootValues = rootValues;
+        // Brownian motion gives no law of the root: the trait values at the root are an argument
+        this.rootValues = Objects.requireNonNull(rootValues, "PhyloBM needs rootValues");
 
         ContinuousTraitValidation.validateObservedTraits(
                 "PhyloBM",
@@ -70,10 +72,7 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
         this.addModel(treeModel);
         this.addModel(branchRateModel);
         this.addVariable(siteRates);
-
-        if (rootValues != null) {
-            this.addVariable(rootValues);
-        }
+        this.addVariable(rootValues);
     }
 
     @Override
@@ -108,9 +107,7 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
         NodeRef[] tips = observedTipNodes();
         double[][] covariance = covarianceMatrix(tips, siteRate);
 
-        double rootMean = rootValues == null
-                ? estimateRootMean(y, covariance)
-                : rootValues.getParameterValue(0);
+        double rootMean = rootValues.getParameterValue(0);
 
         double[] mean = new double[n];
 
@@ -227,37 +224,6 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
         return treeModel.getRoot();
     }
 
-    private double estimateRootMean(double[] y, double[][] covariance) {
-        double[][] cholesky = cholesky(covariance);
-
-        if (cholesky == null) {
-            return 0.0;
-        }
-
-        double[] ones = new double[y.length];
-
-        for (int i = 0; i < ones.length; i++) {
-            ones[i] = 1.0;
-        }
-
-        double[] invY = solveSPD(cholesky, y);
-        double[] invOnes = solveSPD(cholesky, ones);
-
-        double numerator = 0.0;
-        double denominator = 0.0;
-
-        for (int i = 0; i < y.length; i++) {
-            numerator += ones[i] * invY[i];
-            denominator += ones[i] * invOnes[i];
-        }
-
-        if (!(denominator > 0.0)) {
-            return 0.0;
-        }
-
-        return numerator / denominator;
-    }
-
     private double multivariateNormalLogDensity(
             double[] y,
             double[] mean,
@@ -324,10 +290,6 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
         return lower;
     }
 
-    private double[] solveSPD(double[][] lower, double[] rhs) {
-        return solveUpperTranspose(lower, solveLower(lower, rhs));
-    }
-
     private double[] solveLower(double[][] lower, double[] rhs) {
         int n = rhs.length;
         double[] x = new double[n];
@@ -337,23 +299,6 @@ public class BeastXBMTraitLikelihoodSpec extends AbstractModelLikelihood {
 
             for (int j = 0; j < i; j++) {
                 sum -= lower[i][j] * x[j];
-            }
-
-            x[i] = sum / lower[i][i];
-        }
-
-        return x;
-    }
-
-    private double[] solveUpperTranspose(double[][] lower, double[] rhs) {
-        int n = rhs.length;
-        double[] x = new double[n];
-
-        for (int i = n - 1; i >= 0; i--) {
-            double sum = rhs[i];
-
-            for (int j = i + 1; j < n; j++) {
-                sum -= lower[j][i] * x[j];
             }
 
             x[i] = sum / lower[i][i];
