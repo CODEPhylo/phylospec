@@ -33,6 +33,7 @@ import org.phylospec.tiling.EvaluateTiles;
 import org.phylospec.tiling.TileCatalog;
 import org.phylospec.tiling.errors.TileApplicationError;
 import org.phylospec.typeresolver.StochasticityResolver;
+import org.phylospec.typeresolver.TypeError;
 import org.phylospec.typeresolver.TypeResolver;
 import org.phylospec.typeresolver.VariableResolver;
 import tiling.PiecewiseConstantPopulation;
@@ -274,8 +275,9 @@ class SkylineCoalescentTileTest {
 
     @Test
     void groupedConfigurationIsNotSilentlyIgnored() {
+        // groupSizes is no argument of the overload with changeTimes: the type check refuses the call
         assertThrows(
-                TileApplicationError.class,
+                TypeError.class,
                 () -> build(
                         TAXA
                                 + "Tree tree ~ SkylineCoalescent(populationSizes=[2.0,4.0,8.0],changeTimes=[0.5,1.5],groupSizes=[1,1,1],taxa=samples)\n"));

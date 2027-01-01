@@ -28,7 +28,7 @@ public class SkylineCoalescentTile extends GeneratorTile<BoundDistribution<Tree,
             new GeneratorTileInput<>("changeTimes");
     GeneratorTileInput<List<TaxonValue>, BEASTState> taxaInput = new GeneratorTileInput<>("taxa");
 
-    // groupSizes is not declared: supplying it must fail rather than silently change the model.
+    // groupSizes is no argument of this overload: it belongs to the classic Bayesian skyline.
     @Override
     public String getPhyloSpecGeneratorName() {
         return "SkylineCoalescent";

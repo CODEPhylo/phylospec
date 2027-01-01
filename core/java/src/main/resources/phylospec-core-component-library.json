@@ -1700,25 +1700,19 @@
             "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
             "name": "SkylineCoalescent",
             "namespace": "phylospec.distributions.tree",
-            "description": "Skyline coalescent process with piecewise-constant population sizes",
+            "description": "Skyline coalescent process with piecewise-constant population sizes whose epochs end at the ages given by changeTimes",
             "arguments": [
                 {
                     "name": "populationSizes",
-                    "description": "Effective population sizes for each epoch",
+                    "description": "Effective population size of each epoch, the most recent first (one more than the number of change times)",
                     "type": "Vector<PositiveReal>",
                     "required": true
                 },
                 {
                     "name": "changeTimes",
-                    "description": "Times at which population size changes occur (ages backward in time)",
+                    "description": "Ages at which the population size changes, strictly increasing (ages backward in time)",
                     "type": "Vector<PositiveReal>",
                     "required": true
-                },
-                {
-                    "name": "groupSizes",
-                    "description": "Number of coalescent events for each epoch",
-                    "type": "Vector<PositiveInteger>",
-                    "required": false
                 },
                 {
                     "name": "taxa",
@@ -1726,14 +1720,7 @@
                     "type": "Taxa",
                     "required": true
                 }
-            ],
-            "constraints": [{
-                "argument": "populationSizes",
-                "otherProperty": "num",
-                "property": "num",
-                "otherArgument": "groupSizes",
-                "operator": "equals"
-            }]
+            ]
         },
         {
             "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
