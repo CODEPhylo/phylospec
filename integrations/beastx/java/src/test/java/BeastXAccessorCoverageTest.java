@@ -94,6 +94,47 @@ class BeastXAccessorCoverageTest {
         assertTrue(tooLarge.getMessage().contains("greater than the number of elements"), tooLarge.getMessage());
     }
 
+    /** One taxon for each species, ordered by name by code point, at the youngest age of its taxa. */
+    @Test
+    void theSpeciesOfTaxaAreTaxa() {
+        Taxa species = (Taxa) lastValue("""
+                Taxa taxa = [taxon(name="z1", species="b", age=2.0), taxon(name="a1", species="b", age=1.0),
+                             taxon(name="m1", species="a"), taxon(name="m2", species="B", age=3.0)]
+                Taxa species = species(taxa=taxa)
+                """);
+        assertEquals(List.of("B", "a", "b"), ids(species));
+        assertEquals(3.0, species.getTaxon(0).getDate().getTimeValue(), TOLERANCE);
+        assertEquals(0.0, species.getTaxon(1).getDate().getTimeValue(), TOLERANCE);
+        assertEquals(1.0, species.getTaxon(2).getDate().getTimeValue(), TOLERANCE);
+
+        Exception noSpecies = assertThrows(Exception.class, () -> lastValue("""
+                Taxa taxa = [taxon(name="a1", species="a"), taxon(name="b1")]
+                Taxa species = species(taxa=taxa)
+                """));
+        assertTrue(noSpecies.getMessage().contains("has no species name"), noSpecies.getMessage());
+    }
+
+    /** Each taxon once, ordered by name; a taxon of two alignments has one species and one age. */
+    @Test
+    void theTaxaOfSeveralAlignmentsAreTogether() {
+        String metadata = "fromNexus(file=\"" + METADATA + "\", speciesName=parse(delimiter=\"_\", part=%d))\n";
+        // the species of the second are read by a regular expression
+        String genes = DATA + "Alignment gene1 = " + metadata.formatted(2) + "Alignment gene2 = fromNexus(file=\""
+                + METADATA + "\", speciesName=parse(regex=\"^[^_]+_([^_]+)_\"))\n";
+
+        Taxa taxa = (Taxa) valueOf(genes + "Taxa taxa = taxa(alignments=[data, gene1, gene2])\n", "taxa");
+        assertEquals(List.of("A", A, "B", B, "C", C), ids(taxa));
+
+        Taxa species = (Taxa) valueOf(genes + "Taxa species = species(taxa(alignments=[gene1, gene2]))\n", "species");
+        assertEquals(List.of("chimp", "human"), ids(species));
+
+        Exception differs = assertThrows(Exception.class, () -> valueOf(
+                "Alignment gene1 = " + metadata.formatted(2) + "Alignment gene2 = " + metadata.formatted(1)
+                        + "Taxa taxa = taxa(alignments=[gene1, gene2])\n",
+                "taxa"));
+        assertTrue(differs.getMessage().contains("differs between alignments"), differs.getMessage());
+    }
+
     /** Like BEAST 3, the youngest taxon is at height 0; the species is kept. */
     @Test
     void aListOfTaxaGivesTheTipHeights() throws Exception {
@@ -302,5 +343,31 @@ class BeastXAccessorCoverageTest {
             last = tile.apply(state, new IdentityHashMap<>());
         }
         return last;
+    }
+
+    /** The value of a variable, where the tiles are not in the order of the statements. */
+    private static Object valueOf(String source, String name) {
+        List<Stmt> statements = new Parser(new Lexer(source).scanTokens()).parse();
+        statements = new RemoveGroupings().transform(statements);
+        statements = new EvaluateLiterals().transform(statements);
+
+        StochasticityResolver stochasticityResolver = new StochasticityResolver();
+        stochasticityResolver.visitStatements(statements);
+
+        EvaluateTiles<BeastXState> evaluateTiles = new EvaluateTiles<>(
+                new BeastXCoreTileLibrary().getTiles(),
+                new VariableResolver(statements),
+                stochasticityResolver
+        );
+
+        BeastXState state = new BeastXState("test");
+        Object value = null;
+        for (Tile<?, BeastXState> tile : evaluateTiles.getBestTiling(statements)) {
+            Object applied = tile.apply(state, new IdentityHashMap<>());
+            if (tile.getRootNode() instanceof Stmt statement && statement.getName().equals(name)) {
+                value = applied;
+            }
+        }
+        return value;
     }
 }

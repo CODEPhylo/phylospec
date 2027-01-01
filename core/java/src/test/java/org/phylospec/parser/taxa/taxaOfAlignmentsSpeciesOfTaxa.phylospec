@@ -1,0 +1,33 @@
+// The taxa of several alignments together, and the species of a set of taxa: what a species tree
+// is on, when gene trees are drawn within it
+
+Alignment gene1 = fromNexus(file="src/test/java/org/phylospec/resources/primate-mtDNA.nex", speciesName=parse(delimiter="_", part=1))
+Alignment gene2 = fromNexus(file="src/test/java/org/phylospec/resources/primate-mtDNA.nex", speciesName=parse(delimiter="_", part=1))
+
+Taxa samples = taxa(alignments=[gene1, gene2])
+Taxa speciesTaxa = species(taxa=samples)
+Taxa positional = species(taxa([gene1, gene2]))
+Tree speciesTree ~ Yule(birthRate=1.0, taxa=speciesTaxa)
+
+// the taxa of one alignment and the species of one taxon, as before
+Taxa one = taxa(gene1)
+String first = species(taxon=one[1])
+
+// invalid: the species of an alignment
+Taxa bad = species(taxa=gene1)
+
+// EXPECT AST
+// (AS Alignment gene1 (CA fromNexus (AA file "src/test/java/org/phylospec/resources/primate-mtDNA.nex") (AA speciesName (CA parse (AA delimiter "_") (AA part 1)))))
+// (AS Alignment gene2 (CA fromNexus (AA file "src/test/java/org/phylospec/resources/primate-mtDNA.nex") (AA speciesName (CA parse (AA delimiter "_") (AA part 1)))))
+// (AS Taxa samples (CA taxa (AA alignments (AR gene1 gene2))))
+// (AS Taxa speciesTaxa (CA species (AA taxa samples)))
+// (AS Taxa positional (CA species (AA null (CA taxa (AA null (AR gene1 gene2))))))
+// (DR Tree speciesTree (CA Yule (AA birthRate 1.0) (AA taxa speciesTaxa)))
+// (AS Taxa one (CA taxa (AA null gene1)))
+// (AS String first (CA species (AA taxon (IX one 1))))
+// (AS Taxa bad (CA species (AA taxa gene1)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `species` and argument `taxa`. You need to use a value of type 'Taxa'.
+// EXPECT TYPE_ERRORS
