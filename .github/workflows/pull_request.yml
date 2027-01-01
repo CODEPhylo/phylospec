@@ -18,6 +18,9 @@ jobs:
           architecture: x64
           cache: maven
 
+      - name: check that the copies of the core component library are in step
+        run: sh scripts/sync-component-library.sh --check
+
       - name: run formatter
         run: sh scripts/format.sh
 

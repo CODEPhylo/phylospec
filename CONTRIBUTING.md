@@ -53,6 +53,9 @@ You need Java 25 and Maven. Run the commands from the repository root.
 - BEAST X: its tests need the BEAST X jar and the native BEAGLE library. See the
   [BEAST X README](integrations/beastx/README.md) for the setup and the test command.
 - Formatting: `sh scripts/format.sh` (see [Code Formatting](README.md#code-formatting)).
+- Core component library: edit `core/java/src/main/resources/phylospec-core-component-library.json` only.
+  The website and the template GUI each keep a copy, written by `sh scripts/sync-component-library.sh`;
+  the pull request checks fail when a copy differs.
 
 Limitations that are already known are listed in [docs/known-issues.md](docs/known-issues.md).
 
