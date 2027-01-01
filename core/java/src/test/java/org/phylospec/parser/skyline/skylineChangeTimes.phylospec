@@ -1,0 +1,21 @@
+// The skyline coalescent with change times has its epochs end at given ages. groupSizes belongs
+// to the classic Bayesian skyline, whose epochs end at coalescent events: it does not go with changeTimes
+
+Taxa taxa = [taxon(name="a"), taxon(name="b"), taxon(name="c")]
+
+Tree fixedEpochTree ~ SkylineCoalescent(populationSizes=[1.0, 2.0], changeTimes=[0.5], taxa=taxa)
+
+// invalid: both change times and group sizes
+Tree badTree ~ SkylineCoalescent(populationSizes=[1.0, 2.0], changeTimes=[0.5], groupSizes=[1, 1], taxa=taxa)
+
+// EXPECT AST
+// (AS Taxa taxa (AR (CA taxon (AA name "a")) (CA taxon (AA name "b")) (CA taxon (AA name "c"))))
+// (DR Tree fixedEpochTree (CA SkylineCoalescent (AA populationSizes (AR 1.0 2.0)) (AA changeTimes (AR 0.5)) (AA taxa taxa)))
+// (DR Tree badTree (CA SkylineCoalescent (AA populationSizes (AR 1.0 2.0)) (AA changeTimes (AR 0.5)) (AA groupSizes (AR 1 1)) (AA taxa taxa)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Function `SkylineCoalescent` with the given arguments does not exist. There are 2 versions of 'SkylineCoalescent'. Neither of them can be used:
+// 1. Function `SkylineCoalescent` takes no argument named `changeTimes`. All arguments of `SkylineCoalescent` are already specified. Remove this argument.
+// 2. Function `SkylineCoalescent` takes no argument named `groupSizes`. All arguments of `SkylineCoalescent` are already specified. Remove this argument.
+// EXPECT TYPE_ERRORS
