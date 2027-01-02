@@ -1,0 +1,28 @@
+// Birth-death tree priors with rates that change at given times: a rate for each epoch from the
+// present backwards, and one change time fewer than the epochs
+Taxa present = [taxon(name="A"), taxon(name="B"), taxon(name="C")]
+Taxa dated = [taxon(name="A"), taxon(name="B", age=0.3), taxon(name="C", age=1.2)]
+Vector<PositiveReal> birthRates ~ IID(base=LogNormal(logMean=0.0, logSd=1.0), num=3)
+Tree extant ~ SkylineBirthDeath(birthRates=[2.0, 0.8], deathRates=[0.5, 1.2], changeTimes=[0.4], samplingProbability=0.5, taxa=present)
+Tree noDeath ~ SkylineBirthDeath(birthRates=birthRates, deathRates=[0.0, 0.0, 0.0], changeTimes=[0.5, 1.1], rootAge=3.0, taxa=present)
+Tree fossils ~ SkylineBirthDeath(birthRates=birthRates, deathRates=[0.4, 0.9, 0.2], samplingRates=[0.5, 0.0, 0.8], changeTimes=[0.5, 1.1], samplingProbability=0.7, taxa=dated)
+
+// invalid: a single rate, and a sampling probability above 1
+Tree bad1 ~ SkylineBirthDeath(birthRates=2.0, deathRates=[0.5, 1.2], changeTimes=[0.4], taxa=present)
+Tree bad2 ~ SkylineBirthDeath(birthRates=[2.0, 0.8], deathRates=[0.5, 1.2], changeTimes=[0.4], samplingProbability=2.0, taxa=present)
+
+// EXPECT AST
+// (AS Taxa present (AR (CA taxon (AA name "A")) (CA taxon (AA name "B")) (CA taxon (AA name "C"))))
+// (AS Taxa dated (AR (CA taxon (AA name "A")) (CA taxon (AA name "B") (AA age 0.3)) (CA taxon (AA name "C") (AA age 1.2))))
+// (DR Vector<PositiveReal> birthRates (CA IID (AA base (CA LogNormal (AA logMean 0.0) (AA logSd 1.0))) (AA num 3)))
+// (DR Tree extant (CA SkylineBirthDeath (AA birthRates (AR 2.0 0.8)) (AA deathRates (AR 0.5 1.2)) (AA changeTimes (AR 0.4)) (AA samplingProbability 0.5) (AA taxa present)))
+// (DR Tree noDeath (CA SkylineBirthDeath (AA birthRates birthRates) (AA deathRates (AR 0.0 0.0 0.0)) (AA changeTimes (AR 0.5 1.1)) (AA rootAge 3.0) (AA taxa present)))
+// (DR Tree fossils (CA SkylineBirthDeath (AA birthRates birthRates) (AA deathRates (AR 0.4 0.9 0.2)) (AA samplingRates (AR 0.5 0.0 0.8)) (AA changeTimes (AR 0.5 1.1)) (AA samplingProbability 0.7) (AA taxa dated)))
+// (DR Tree bad1 (CA SkylineBirthDeath (AA birthRates 2.0) (AA deathRates (AR 0.5 1.2)) (AA changeTimes (AR 0.4)) (AA taxa present)))
+// (DR Tree bad2 (CA SkylineBirthDeath (AA birthRates (AR 2.0 0.8)) (AA deathRates (AR 0.5 1.2)) (AA changeTimes (AR 0.4)) (AA samplingProbability 2.0) (AA taxa present)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `SkylineBirthDeath` and argument `birthRates`. You need to use a value of type 'Vector<PositiveReal>'.
+// Wrong argument type for function `SkylineBirthDeath` and argument `samplingProbability`. You need to use a value of type 'Probability'.
+// EXPECT TYPE_ERRORS

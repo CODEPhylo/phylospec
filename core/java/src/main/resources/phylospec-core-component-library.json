@@ -1770,6 +1770,57 @@
         },
         {
             "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
+            "name": "SkylineBirthDeath",
+            "namespace": "phylospec.distributions.tree",
+            "description": "Birth-death tree prior with birth, death and sampling rates that are constant within epochs and change at given times, conditioned on the taxa and their ages",
+            "arguments": [
+                {
+                    "name": "birthRates",
+                    "description": "Birth rate of each epoch, from the present backwards",
+                    "type": "Vector<PositiveReal>",
+                    "required": true
+                },
+                {
+                    "name": "deathRates",
+                    "description": "Death rate of each epoch, from the present backwards",
+                    "type": "Vector<NonNegativeReal>",
+                    "required": true
+                },
+                {
+                    "name": "samplingRates",
+                    "description": "Rate of sampling through time of each epoch, from the present backwards, a sampled lineage going on; 0 in every epoch if not given, and then the taxa are all at the present",
+                    "type": "Vector<NonNegativeReal>",
+                    "required": false
+                },
+                {
+                    "name": "changeTimes",
+                    "description": "Ages at which the rates change, increasing, one fewer than the epochs; an event at a change time has the rates of the older epoch",
+                    "type": "Vector<PositiveReal>",
+                    "required": true
+                },
+                {
+                    "default": 1,
+                    "name": "samplingProbability",
+                    "description": "Probability of sampling each lineage at the present",
+                    "type": "Probability",
+                    "required": false
+                },
+                {
+                    "name": "rootAge",
+                    "description": "Age of the root of the tree",
+                    "type": "NonNegativeReal",
+                    "required": false
+                },
+                {
+                    "name": "taxa",
+                    "description": "Taxa for the tree, with their ages",
+                    "type": "Taxa",
+                    "required": true
+                }
+            ]
+        },
+        {
+            "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
             "name": "FossilizedBirthDeath",
             "namespace": "phylospec.distributions.tree",
             "description": "Fossilized birth-death process for trees with fossil taxa, conditioned on the number of taxa and root age",
