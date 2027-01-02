@@ -1,0 +1,28 @@
+// Gene trees within a species tree: a population size for each branch of the species tree and
+// one for the branch above its root, in the order of the clades of the species tree
+Taxa speciesTaxa = [taxon(name="A"), taxon(name="B"), taxon(name="C")]
+Taxa samples = [taxon(name="a1", species="A"), taxon(name="a2", species="A"), taxon(name="b1", species="B"), taxon(name="c1", species="C", age=0.5)]
+Tree speciesTree ~ Yule(birthRate=1.0, taxa=speciesTaxa)
+Vector<PositiveReal> populationSizes ~ IID(base=LogNormal(logMean=0.0, logSd=1.0), num=5)
+Tree gene1 ~ MultispeciesCoalescent(speciesTree=speciesTree, populationSizes=populationSizes, taxa=samples)
+Tree gene2 ~ MultispeciesCoalescent(speciesTree=speciesTree, populationSizes=[1.0, 1.0, 1.0, 2.0, 3.0], taxa=samples)
+
+// invalid: a single size, and taxa in place of the species tree
+Tree bad1 ~ MultispeciesCoalescent(speciesTree=speciesTree, populationSizes=1.0, taxa=samples)
+Tree bad2 ~ MultispeciesCoalescent(speciesTree=speciesTaxa, populationSizes=populationSizes, taxa=samples)
+
+// EXPECT AST
+// (AS Taxa speciesTaxa (AR (CA taxon (AA name "A")) (CA taxon (AA name "B")) (CA taxon (AA name "C"))))
+// (AS Taxa samples (AR (CA taxon (AA name "a1") (AA species "A")) (CA taxon (AA name "a2") (AA species "A")) (CA taxon (AA name "b1") (AA species "B")) (CA taxon (AA name "c1") (AA species "C") (AA age 0.5))))
+// (DR Tree speciesTree (CA Yule (AA birthRate 1.0) (AA taxa speciesTaxa)))
+// (DR Vector<PositiveReal> populationSizes (CA IID (AA base (CA LogNormal (AA logMean 0.0) (AA logSd 1.0))) (AA num 5)))
+// (DR Tree gene1 (CA MultispeciesCoalescent (AA speciesTree speciesTree) (AA populationSizes populationSizes) (AA taxa samples)))
+// (DR Tree gene2 (CA MultispeciesCoalescent (AA speciesTree speciesTree) (AA populationSizes (AR 1.0 1.0 1.0 2.0 3.0)) (AA taxa samples)))
+// (DR Tree bad1 (CA MultispeciesCoalescent (AA speciesTree speciesTree) (AA populationSizes 1.0) (AA taxa samples)))
+// (DR Tree bad2 (CA MultispeciesCoalescent (AA speciesTree speciesTaxa) (AA populationSizes populationSizes) (AA taxa samples)))
+// EXPECT AST
+
+// EXPECT TYPE_ERRORS
+// Wrong argument type for function `MultispeciesCoalescent` and argument `populationSizes`. You need to use a value of type 'Vector<PositiveReal>'.
+// Wrong argument type for function `MultispeciesCoalescent` and argument `speciesTree`. You need to use a value of type 'Tree'.
+// EXPECT TYPE_ERRORS

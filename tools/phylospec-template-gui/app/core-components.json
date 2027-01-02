@@ -1760,6 +1760,32 @@
     },
     {
       "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
+      "name": "MultispeciesCoalescent",
+      "namespace": "phylospec.distributions.tree",
+      "description": "Multispecies coalescent: a gene tree within a species tree, with a constant population size on each branch of the species tree",
+      "arguments": [
+        {
+          "name": "speciesTree",
+          "description": "A time tree whose taxa are the species",
+          "type": "Tree",
+          "required": true
+        },
+        {
+          "name": "populationSizes",
+          "description": "Effective population size of each branch of the species tree and of the branch above its root, one for each clade of the species tree in the order of the clades, the root clade last; a pair of lineages in a branch coalesces at the rate 1 / size",
+          "type": "Vector<PositiveReal>",
+          "required": true
+        },
+        {
+          "name": "taxa",
+          "description": "Taxa for the gene tree; the species of each is a taxon of the species tree",
+          "type": "Taxa",
+          "required": true
+        }
+      ]
+    },
+    {
+      "generatedType": "Distribution<Tree<;numTaxa=taxa.num>>",
       "name": "FossilizedBirthDeath",
       "namespace": "phylospec.distributions.tree",
       "description": "Fossilized birth-death process for trees with fossil taxa, conditioned on the number of taxa and root age",
