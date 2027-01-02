@@ -36,7 +36,7 @@ import tiling.UniformComposition;
 
 /**
  * Tiles for the classic Bayesian skyline as used by the CRC09 single-cell model:
- * RandomComposition (group sizes), ExponentialMarkovChain (population sizes) and the
+ * UniformComposition (group sizes), ExponentialMarkovChain (population sizes) and the
  * groupSizes overload of SkylineCoalescent.
  */
 class BayesianSkylineTileTest {
@@ -47,7 +47,7 @@ class BayesianSkylineTileTest {
             Alignment data = fromNexus("%s")
             Taxa taxa = taxa(data)
             PositiveInteger numGroups = 4
-            Vector<PositiveInteger> groupSizes ~ RandomComposition(total=numTaxa(data) - 1, numParts=numGroups)
+            Vector<PositiveInteger> groupSizes ~ UniformComposition(total=numTaxa(data) - 1, numParts=numGroups)
             PositiveReal initialMean ~ LogNormal(logMean=0.0, logSd=1.0)
             Vector<PositiveReal> populationSizes ~ ExponentialMarkovChain(initialMean=initialMean, numValues=numGroups)
             Tree tree ~ SkylineCoalescent(populationSizes=populationSizes, groupSizes=groupSizes, taxa=taxa)
@@ -57,8 +57,8 @@ class BayesianSkylineTileTest {
     Path directory;
 
     @Test
-    void randomCompositionIsAnIntSimplexWithUniformPriorAndSumPreservingOperator() throws Exception {
-        BEASTState state = evaluate("Vector<PositiveInteger> groups ~ RandomComposition(total=11, numParts=4)");
+    void uniformCompositionIsAnIntSimplexWithUniformPriorAndSumPreservingOperator() throws Exception {
+        BEASTState state = evaluate("Vector<PositiveInteger> groups ~ UniformComposition(total=11, numParts=4)");
 
         IntSimplexParam<?> groups = stateNode(state, "groups", IntSimplexParam.class);
         assertEquals(4, groups.size());
@@ -81,10 +81,10 @@ class BayesianSkylineTileTest {
     }
 
     @Test
-    void randomCompositionRejectsMorePartsThanTotal() {
+    void uniformCompositionRejectsMorePartsThanTotal() {
         Exception failure = assertThrows(
                 Exception.class,
-                () -> evaluate("Vector<PositiveInteger> groups ~ RandomComposition(total=3, numParts=5)"));
+                () -> evaluate("Vector<PositiveInteger> groups ~ UniformComposition(total=3, numParts=5)"));
         assertTrue(failure.getMessage().contains("numParts <= total"), failure.getMessage());
     }
 
@@ -144,7 +144,7 @@ class BayesianSkylineTileTest {
     void skylineCoalescentRejectsGroupSizesWithTheWrongSum() {
         Exception failure = assertThrows(Exception.class, () -> evaluate("""
                 Alignment data = fromNexus("%s")
-                Vector<PositiveInteger> groupSizes ~ RandomComposition(total=7, numParts=2)
+                Vector<PositiveInteger> groupSizes ~ UniformComposition(total=7, numParts=2)
                 Tree tree ~ SkylineCoalescent(populationSizes=[1.0, 2.0], groupSizes=groupSizes, taxa=taxa(data))
                 """.formatted(absolute(DATA))));
         assertTrue(failure.getMessage().contains("must sum to the number of coalescent events"), failure.getMessage());

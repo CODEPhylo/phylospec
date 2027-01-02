@@ -3,7 +3,7 @@
 Alignment data = fromNexus(file="src/test/java/org/phylospec/resources/primate-mtDNA.nex")
 Taxa taxa = taxa(data)
 PositiveInteger numGroups = 4
-Vector<PositiveInteger> groupSizes ~ RandomComposition(total=numTaxa(data) - 1, numParts=numGroups)
+Vector<PositiveInteger> groupSizes ~ UniformComposition(total=numTaxa(data) - 1, numParts=numGroups)
 PositiveReal initialMean ~ LogNormal(logMean=-5.0, logSd=2.0)
 Vector<PositiveReal> populationSizes ~ ExponentialMarkovChain(initialMean=initialMean, numValues=numGroups)
 Tree tree ~ SkylineCoalescent(populationSizes=populationSizes, groupSizes=groupSizes, taxa=taxa)
@@ -13,7 +13,7 @@ Tree fixedEpochTree ~ SkylineCoalescent(populationSizes=[1.0, 2.0], changeTimes=
 // (AS Alignment data (CA fromNexus (AA file "src/test/java/org/phylospec/resources/primate-mtDNA.nex")))
 // (AS Taxa taxa (CA taxa (AA null data)))
 // (AS PositiveInteger numGroups 4)
-// (DR Vector<PositiveInteger> groupSizes (CA RandomComposition (AA total (- (CA numTaxa (AA null data)) 1)) (AA numParts numGroups)))
+// (DR Vector<PositiveInteger> groupSizes (CA UniformComposition (AA total (- (CA numTaxa (AA null data)) 1)) (AA numParts numGroups)))
 // (DR PositiveReal initialMean (CA LogNormal (AA logMean (- 5.0)) (AA logSd 2.0)))
 // (DR Vector<PositiveReal> populationSizes (CA ExponentialMarkovChain (AA initialMean initialMean) (AA numValues numGroups)))
 // (DR Tree tree (CA SkylineCoalescent (AA populationSizes populationSizes) (AA groupSizes groupSizes) (AA taxa taxa)))

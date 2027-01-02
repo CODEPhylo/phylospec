@@ -121,7 +121,7 @@ class BeastXmlExportTest {
                         """, List.of("tiling.MrcaAgeValue")),
                 Arguments.of(
                         "Bayesian skyline with random group sizes", TAXA + """
-                        Vector<PositiveInteger> groupSizes ~ RandomComposition(total=5, numParts=2)
+                        Vector<PositiveInteger> groupSizes ~ UniformComposition(total=5, numParts=2)
                         PositiveReal initialMean ~ LogNormal(logMean=0.0, logSd=1.0)
                         Vector<PositiveReal> populationSizes ~ ExponentialMarkovChain(initialMean, numValues=2)
                         Tree tree ~ SkylineCoalescent(populationSizes, groupSizes, taxa=samples)

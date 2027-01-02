@@ -40,7 +40,7 @@ public class BayesianSkylineTile extends GeneratorTile<
             new GeneratorTileInput<>("populationSizes");
 
     // The group sizes must always sum to the number of coalescent events. Sampling them needs
-    // RandomComposition, which BEAST X does not have yet, so only fixed group sizes are accepted.
+    // UniformComposition, which BEAST X does not have yet, so only fixed group sizes are accepted.
     // BEAST X builds a fixed integer array such as [3, 2] as a list of integer scalars.
     GeneratorTileInput<List<? extends IntScalar<? extends PositiveInt>>, BeastXState> groupSizesInput =
             new GeneratorTileInput<>("groupSizes", Set.of(Stochasticity.CONSTANT, Stochasticity.DETERMINISTIC));

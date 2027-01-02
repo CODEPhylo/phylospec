@@ -37,7 +37,7 @@ branch. To report something that is not listed here, open a
   BEAST 3 for models with invariant sites. `check` passes for such a script; the
   error is reported by `export` and `run`.
 - **Not supported:** `FossilizedBirthDeath`, `WeightedDirichlet`, `Mixture` and
-  `RandomComposition`, among others.
+  `UniformComposition`, among others.
 - **Local adapter bundles are not loaded.** `--adapter-path` only works with BEAST 3.
 
 ## BEAST 3

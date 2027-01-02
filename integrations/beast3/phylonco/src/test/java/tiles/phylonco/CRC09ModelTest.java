@@ -75,7 +75,7 @@ class CRC09ModelTest {
                 QMatrix qMatrix = gt10(relativeRates, genotypeFrequencies)
 
                 PositiveInteger numGroups = 2
-                Vector<PositiveInteger> groupSizes ~ RandomComposition(total=numCells - 1, numParts=numGroups)
+                Vector<PositiveInteger> groupSizes ~ UniformComposition(total=numCells - 1, numParts=numGroups)
                 PositiveReal initialMean ~ LogNormal(logMean=-5.0, logSd=2.0)
                 Vector<PositiveReal> populationSizes ~ ExponentialMarkovChain(initialMean, numValues=numGroups)
                 Tree tree ~ SkylineCoalescent(populationSizes, groupSizes, taxa)
