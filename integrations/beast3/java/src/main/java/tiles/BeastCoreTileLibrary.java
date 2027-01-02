@@ -154,8 +154,8 @@ public class BeastCoreTileLibrary extends TileLibrary<BEASTState> {
         tiles.add(new RealIIDTile());
         tiles.add(new ProbabilityIIDTile());
         tiles.add(new NonNegativeIntegerIIDTile());
-        tiles.add(new tiles.distributions.RandomCompositionTile.Value());
-        tiles.add(new tiles.distributions.RandomCompositionTile.Calculated());
+        tiles.add(new tiles.distributions.UniformCompositionTile.Value());
+        tiles.add(new tiles.distributions.UniformCompositionTile.Calculated());
 
         tiles.add(new YuleTile());
         tiles.add(new BirthDeathTile());

@@ -1451,7 +1451,7 @@
     },
     {
       "generatedType": "Distribution<Vector<PositiveInteger; num=numParts.value>>",
-      "name": "RandomComposition",
+      "name": "UniformComposition",
       "namespace": "phylospec.distributions",
       "description": "Uniform distribution over the compositions of total into numParts positive integers (vectors of positive integers that sum to total)",
       "arguments": [

@@ -33,9 +33,9 @@ class BayesianSkylinePriorSamplingTest {
     }
 
     @Test
-    void randomCompositionVisitsEveryCompositionEquallyOften() throws Exception {
+    void uniformCompositionVisitsEveryCompositionEquallyOften() throws Exception {
         Map<String, double[]> trace =
-                sample("Vector<PositiveInteger> groups ~ RandomComposition(total=5, numParts=3)", 200_000);
+                sample("Vector<PositiveInteger> groups ~ UniformComposition(total=5, numParts=3)", 200_000);
 
         // the 6 compositions of 5 into 3 positive parts are equally likely
         Map<String, Integer> counts = new HashMap<>();
@@ -86,7 +86,7 @@ class BayesianSkylinePriorSamplingTest {
     void crc09TreePriorKeepsTheMarginalPriorsOfGroupsAndPopulationSizes() throws Exception {
         Map<String, double[]> trace = sample("""
                 Alignment data = fromNexus("alignment.nex")
-                Vector<PositiveInteger> groupSizes ~ RandomComposition(total=11, numParts=2)
+                Vector<PositiveInteger> groupSizes ~ UniformComposition(total=11, numParts=2)
                 PositiveReal initialMean ~ LogNormal(logMean=0.0, logSd=1.0)
                 Vector<PositiveReal> populationSizes ~ ExponentialMarkovChain(initialMean=initialMean, numValues=2)
                 Tree tree ~ SkylineCoalescent(populationSizes=populationSizes, groupSizes=groupSizes, taxa=taxa(data))

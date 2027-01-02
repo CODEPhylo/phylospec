@@ -22,18 +22,18 @@ import tiling.BoundDistribution;
 import tiling.UniformComposition;
 
 /**
- * {@code RandomComposition(total, numParts)}: a uniformly distributed vector of numParts positive
+ * {@code UniformComposition(total, numParts)}: a uniformly distributed vector of numParts positive
  * integers summing to total, e.g. the group sizes of a classic Bayesian skyline.
  *
  * <p>The state is an {@link IntSimplexParam} so the sum is part of its type. It is only moved by
  * an integer delta-exchange operator, which keeps the sum fixed; the default integer random walk
  * would break it.
  */
-public abstract class RandomCompositionTile
+public abstract class UniformCompositionTile
         extends GeneratorTile<BoundDistribution<IntSimplexParam<PositiveInt>, UniformComposition>, BEASTState> {
 
     /** total given as an integer value, e.g. {@code total=11} or {@code total=n}. */
-    public static class Value extends RandomCompositionTile {
+    public static class Value extends UniformCompositionTile {
         GeneratorTileInput<IntScalarParam<? extends Int>, BEASTState> totalInput =
                 new GeneratorTileInput<>("total", Set.of(Stochasticity.CONSTANT, Stochasticity.DETERMINISTIC));
 
@@ -52,7 +52,7 @@ public abstract class RandomCompositionTile
     }
 
     /** total given as constant arithmetic, e.g. {@code total=numTaxa(data) - 1}. */
-    public static class Calculated extends RandomCompositionTile {
+    public static class Calculated extends UniformCompositionTile {
         GeneratorTileInput<RPNCalculationResult, BEASTState> totalInput =
                 new GeneratorTileInput<>("total", Set.of(Stochasticity.CONSTANT, Stochasticity.DETERMINISTIC));
 
@@ -71,7 +71,7 @@ public abstract class RandomCompositionTile
             if (value != Math.rint(value)) {
                 throw new TileApplicationError(
                         this.getRootNode(),
-                        "RandomComposition needs an integer total, but it evaluates to " + value + ".",
+                        "UniformComposition needs an integer total, but it evaluates to " + value + ".",
                         "Use integer arithmetic for total.");
             }
             return (int) value;
@@ -85,7 +85,7 @@ public abstract class RandomCompositionTile
 
     @Override
     public String getPhyloSpecGeneratorName() {
-        return "RandomComposition";
+        return "UniformComposition";
     }
 
     // the concrete tiles are nested subclasses, so the return type cannot be read from their superclass
@@ -108,7 +108,7 @@ public abstract class RandomCompositionTile
         if (parts < 1 || total < parts) {
             throw new TileApplicationError(
                     this.getRootNode(),
-                    "RandomComposition needs 1 <= numParts <= total, but got numParts=" + parts + " and total=" + total
+                    "UniformComposition needs 1 <= numParts <= total, but got numParts=" + parts + " and total=" + total
                             + ".",
                     "Use fewer parts or a larger total.");
         }
@@ -134,7 +134,7 @@ public abstract class RandomCompositionTile
                     }
                     state.setInput(prior, prior.parameterInput, value);
                 },
-                RandomCompositionTile::operators);
+                UniformCompositionTile::operators);
     }
 
     static List<Operator> operators(IntSimplexParam<PositiveInt> composition, BEASTState state) {

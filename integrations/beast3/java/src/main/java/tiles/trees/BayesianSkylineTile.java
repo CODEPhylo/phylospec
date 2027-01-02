@@ -70,7 +70,7 @@ public class BayesianSkylineTile extends GeneratorTile<BoundDistribution<Tree, B
 
         IntSimplex<? extends PositiveInt> groupSizes;
         if (groupSizesVector instanceof IntSimplex<? extends PositiveInt> simplex) {
-            groupSizes = simplex; // e.g. drawn from RandomComposition
+            groupSizes = simplex; // e.g. drawn from UniformComposition
         } else {
             // fixed group sizes: wrap them so BayesianSkyline gets the sum it expects
             int[] values = new int[groupSizesVector.size()];
@@ -87,7 +87,7 @@ public class BayesianSkylineTile extends GeneratorTile<BoundDistribution<Tree, B
                     this.getRootNode(),
                     "The group sizes must sum to the number of coalescent events (" + events + " for " + numTaxa
                             + " taxa), but they sum to " + groupSizes.expectedSum() + ".",
-                    "For random group sizes use RandomComposition(total=numTaxa(...) - 1, numParts=...).");
+                    "For random group sizes use UniformComposition(total=numTaxa(...) - 1, numParts=...).");
         }
 
         // default state: a random coalescent tree under a constant population of the mean starting

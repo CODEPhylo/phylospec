@@ -20,7 +20,7 @@ unphased genotypes, classic Bayesian skyline, read-count error model), in two fo
 | `gt10` | done (`phylonco`) | done (`GT10Tile`) |
 | `ReadCountModel(tree, qMatrix, ...)` (compact) | done (`phylonco`) | done (`ReadCountModelTile` -> `ReadCountTreeLikelihood`) |
 | Explicit form: latent `PhyloCTMC(numSites)`, `Ploidy`, `CoverageModel`, `ReadCountModel(genotypes, ploidy, coverage, ...)` | done (core and `phylonco`) | done (`GenotypeReadCountModelTile`: one template for the four statements -> the same `ReadCountTreeLikelihood`) |
-| `RandomComposition`, Bayesian skyline overload of `SkylineCoalescent`, positive `ExponentialMarkovChain` | done (core) | done (`BeastCoreTileLibrary`) |
+| `UniformComposition`, Bayesian skyline overload of `SkylineCoalescent`, positive `ExponentialMarkovChain` | done (core) | done (`BeastCoreTileLibrary`) |
 
 Both examples pass `phylospec check` (tested in `CRC09ModelTest`), and
 `CRC09ModelTest` runs the same model structure, in both forms, as an MCMC on a small synthetic
